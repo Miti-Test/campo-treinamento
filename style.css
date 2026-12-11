@@ -143,3 +143,16 @@ body.editing #feed:empty::before{content:"Avisos de abate";padding:2px 8px;backg
 .hm.moved{right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
 .teamR{color:#ff6b5b}.teamB{color:#5bb8ff}
 #board div.tR{border-left:3px solid #ff6b5b}#board div.tB{border-left:3px solid #5bb8ff}
+/* ---- v4: armas, ação, postura ---- */
+#weps{display:block}
+.wtabs{margin:0 0 8px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:min(52vh,420px);overflow:auto;padding:2px}
+.wgrid .wep{gap:4px;padding:8px 10px}.wgrid .wep b{font-size:15px}.wgrid .wep small{font-size:12px}
+.wsum{margin:8px 0 0;font-size:13px;color:#bcd}
+@media(max-height:460px){.wgrid{max-height:44vh}.wgrid .wep small{display:none}}
+.ctl[data-id=action]{border-color:#7dff9b;color:#d6ffe0}
+#infect{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at center,transparent 35%,rgba(60,220,80,.55) 100%);transition:opacity .2s}
+#stunTxt{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-weight:700;font-size:20px;color:#ffe27a;text-shadow:0 2px 6px #000;display:none}
+body.stun #stunTxt{display:block}
+#round{position:absolute;left:calc(64px + env(safe-area-inset-left));top:calc(50px + env(safe-area-inset-top));font-size:13px;color:#d6ffe0;background:rgba(0,0,0,.35);padding:2px 10px;border-radius:10px;display:none}
+body.zmode #round{display:block}

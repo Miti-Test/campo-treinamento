@@ -29,16 +29,19 @@
   <div id="scope"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="msg"></div><div id="sub"></div>
-  <div id="hurt"></div>
+  <div id="hurt"></div><div id="infect"></div><div id="stunTxt">Atordoado! Sem tiros por alguns segundos</div><div id="round"></div>
   <div id="angel">Modo anjo</div>
 </div>
 
 <div class="ctl stick" data-id="stick"><div class="knob" id="knob"></div></div>
 <div class="ctl" data-id="fire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><span>Atirar</span></div>
 <div class="ctl" data-id="scope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l7 7M10 6v8M6 10h8"/></svg><span>Mira</span></div>
-<div class="ctl" data-id="skill" hidden><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2-8 5-8s5 3 5 8z"/></svg><span>Clones</span><b id="skcd"></b></div>
+<div class="ctl" data-id="skill" hidden><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2-8 5-8s5 3 5 8z"/></svg><span id="skLbl">Clones</span><b id="skcd"></b></div>
 <div class="ctl" data-id="jump"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 9h-5v10H9V11H4z"/></svg><span>Pular</span></div>
-<div class="ctl" data-id="grenade"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="11" cy="15" r="7"/><rect x="8.5" y="4.5" width="5" height="4" rx="1"/><path d="M13.5 6c3-2.5 7-1 7 3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Granada</span><em id="gcount">3</em></div>
+<div class="ctl" data-id="grenade"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="11" cy="15" r="7"/><rect x="8.5" y="4.5" width="5" height="4" rx="1"/><path d="M13.5 6c3-2.5 7-1 7 3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span id="grenLbl">Granada</span><em id="gcount">3</em></div>
+<div class="ctl hide" data-id="action"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2a2 2 0 0 1 2 2v7h1V6a2 2 0 1 1 4 0v6h1V9a2 2 0 1 1 4 0v6c0 4-3 7-7 7h-2c-3 0-5-2-7-5l-3-5a2 2 0 0 1 3-2l2 2V4a2 2 0 0 1 2-2z"/></svg><span id="actLbl">Ação</span></div>
+<div class="ctl" data-id="crouch"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M8 10h7l2 5h3v3h-5l-2-4-2 4H6z"/></svg><span>Agachar</span></div>
+<div class="ctl" data-id="prone"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="14" r="2.6"/><path d="M8 13h13v4H8z"/></svg><span>Deitar</span></div>
 <div class="ctl" data-id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M21 3v6h-6z" fill="currentColor" stroke="none"/></svg><span>Recarregar</span></div>
 <div class="ctl" data-id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8h15l-4-4M21 16H6l4 4"/></svg><span>Arma</span></div>
 
@@ -58,7 +61,8 @@
   <div class="keys" id="keyhelp">
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
     <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma</div>
-    <div><kbd>G</kbd> segure para mirar a granada</div><div><kbd>Esc</kbd> configurações</div>
+    <div><kbd>G</kbd> granada (zumbi: pedra)</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
+    <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar</div><div><kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
 </div></div>
@@ -66,12 +70,13 @@
 <!-- configurar partida / criar sala -->
 <div class="ov" id="setup"><div class="card wide">
   <h2 id="setupTitle">Partida contra bots</h2>
-  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button></div></div>
+  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="zombi">Zumbis 3×3</button></div></div>
   <div class="opt"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button></div></div>
   <div class="grid2">
     <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>
-    <label class="opt"><span>Limite de abates</span><select id="oLimit"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
-    <label class="opt"><span>Tempo</span><select id="oTime"><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option><option value="0">Sem limite</option></select></label>
+    <label class="opt" id="oLimitW"><span>Limite de abates</span><select id="oLimit"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+    <label class="opt" id="oTimeW"><span>Tempo</span><select id="oTime"><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option><option value="0">Sem limite</option></select></label>
+    <label class="opt" id="oSideW"><span>Seu lado</span><select id="oSide"><option value="0">Humanos</option><option value="1">Zumbis</option></select></label>
     <label class="opt" id="oFillW"><span>Completar com bots</span><select id="oFill"><option value="1">Sim</option><option value="0">Não</option></select></label>
   </div>
   <div class="checks">
