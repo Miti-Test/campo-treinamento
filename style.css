@@ -201,3 +201,11 @@ body.bigmap #board,body.bigmap #feed,body.bigmap #round{visibility:hidden}
 #chatMenu.show{display:grid}
 #chatMenu button{font:inherit;font-size:14px;font-weight:700;color:#eaf6f8;background:#0d1f24;border:2px solid rgba(255,255,255,.2);border-radius:9px;padding:8px 10px;text-align:left}
 #feed .chatln{border-left-color:#ffd23a;color:#fff6c8}#feed .chatln.tR{border-left-color:#ff6b5b}#feed .chatln.tB{border-left-color:#5bb8ff}
+
+/* v9: tipos de zumbi */
+#zpick{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:none;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr));width:min(640px,94vw);background:rgba(6,16,20,.85);padding:6px 8px 8px;border-radius:12px;border:2px solid rgba(125,255,107,.5)}
+body.zpick #zpick{display:grid}
+#zpick p{grid-column:1/-1;margin:0;font-size:13px;font-weight:800;color:#7dff6b}
+#zpick button{font:inherit;color:#eaf6f8;background:#0d1f24;border:2px solid rgba(255,255,255,.18);border-radius:9px;padding:5px 7px;text-align:left;display:grid;gap:2px}
+#zpick button.sel{border-color:#7dff6b;background:#14301a}
+#zpick b{font-size:14px;color:#9dff8a}#zpick small{font-size:11px;color:#bcd;line-height:1.2}
