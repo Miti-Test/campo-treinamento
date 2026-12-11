@@ -18,6 +18,7 @@ const BASE={stick:150,fire:96,scope:62,jump:70,skill:64,grenade:62,reload:58,swa
 const MODEN={tdm:'Mata-mata em equipe',dm:'Todos contra todos',zombi:'Zumbis 3×3',ctf:'Capturar a bandeira',dom:'Domínio',rei:'Caça ao rei',infec:'Infecção',coop:'Sobrevivência'};
 const MODED={tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','zombi','ctf','dom','rei','infec','coop'];
+const MAPS=['praia','predio','navio','neve','shopping'],BIGMAP={navio:1,neve:1,shopping:1};
 const DEF_CFG={side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
 const copy=o=>JSON.parse(JSON.stringify(o));
 let S={ztype:'normal',mmRot:false,sens:1,size:1,alpha:.8,invert:false,quality:'alta',sound:true,prim:'rifle',mel:'sword',thr:'gren',name:'',char:'ninja',layout:copy(DEF_LAYOUT),hud:{},cfg:copy(DEF_CFG)};
@@ -123,7 +124,7 @@ function box(x,y0,z,w,h,d,mat,opt){
   if(!opt.nocol){const sw=opt.ry&&Math.abs(Math.sin(opt.ry))>.7;const hw=(sw?d:w)/2,hd=(sw?w:d)/2;boxes.push({minX:x-hw,maxX:x+hw,minY:y0,maxY:y0+h,minZ:z-hd,maxZ:z+hd})}
   return m;
 }
-function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;INTER=[]}
+function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isLineSegments)o.geometry.dispose()});world=new T.Group();scene.add(world);boxes=[];SPAWNS=[];TSPAWNS=[[],[]];PICKS=[];GATES=[];NAV=null;INTER=[];ICE=[]}
 function groundAt(x,z,y,r){let h=-100;for(const b of boxes){if(b.maxY<=y+STEP&&b.maxY>h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.maxY}return h}
 function ceilAt(x,z,y,r){let h=1e9;for(const b of boxes){if(b.minY>y+1.2&&b.minY<h&&x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)h=b.minY}return h}
 function blockedAt(x,z,y,r){for(const b of boxes){if(b.maxY>y+STEP&&b.minY<y+1.7){const cx=clamp(x,b.minX,b.maxX),cz=clamp(z,b.minZ,b.maxZ);if((x-cx)**2+(z-cz)**2<r*r)return true}}return false}
@@ -412,6 +413,318 @@ function buildBeach(){
   buildNav();
 }
 
+/* ----- utilidades para os mapas grandes ----- */
+function wallX(x1,x2,z,y,h,t,mat,gaps){ // parede ao longo de x com vãos [a,b,altura]
+  const O=mat?undefined:{nomesh:true};
+  gaps=(gaps||[]).slice().sort((a,b)=>a[0]-b[0]);let x=x1;
+  for(const g of gaps){if(g[0]>x+.01)box((x+g[0])/2,y,z,g[0]-x,h,t,mat,O);const top=g[2]||2.6;if(top<h)box((g[0]+g[1])/2,y+top,z,g[1]-g[0],h-top,t,mat,O);x=g[1]}
+  if(x2>x+.01)box((x+x2)/2,y,z,x2-x,h,t,mat,O);
+}
+function wallZ(z1,z2,x,y,h,t,mat,gaps){
+  const O=mat?undefined:{nomesh:true};
+  gaps=(gaps||[]).slice().sort((a,b)=>a[0]-b[0]);let z=z1;
+  for(const g of gaps){if(g[0]>z+.01)box(x,y,(z+g[0])/2,t,h,g[0]-z,mat,O);const top=g[2]||2.6;if(top<h)box(x,y+top,(g[0]+g[1])/2,t,h-top,g[1]-g[0],mat,O);z=g[1]}
+  if(z2>z+.01)box(x,y,(z+z2)/2,t,h,z2-z,mat,O);
+}
+function slab(x1,x2,z1,z2,top,th,mat,holes){let rs=[{x1,x2,z1,z2}];for(const hh of holes||[])rs=subtract(rs,hh);for(const r of rs)box((r.x1+r.x2)/2,top-th,(r.z1+r.z2)/2,r.x2-r.x1,th,r.z2-r.z1,mat)}
+// escada de blocos: começa em (x,z), anda "run" por degrau na direção dir do eixo e sobe "rise" por degrau
+function steps(x,z,axis,dir,base,top0,n,rise,run,width,mat){
+  for(let i=0;i<n;i++){const c=(i+.5)*run*dir,top=top0+(i+1)*rise;
+    if(axis==='x')box(x+c,base,z,run,top-base,width,mat);else box(x,base,z+c,width,top-base,run,mat)}
+}
+function cylCol(x,y0,z,r,h,mat,seg){cyl(x,y0,z,r,h,mat,seg);boxes.push({minX:x-r*.85,maxX:x+r*.85,minY:y0,maxY:y0+h,minZ:z-r*.85,maxZ:z+r*.85})}
+const ctnEdge=new T.LineBasicMaterial({color:0x1a1a1a,transparent:true,opacity:.55});
+const CTN=[0xc0392b,0x2e86c1,0x27ae60,0xd68910,0x7d3c98,0x16a085,0xb9770e,0x34495e];
+let ctnI=0;
+function container(x,y,z,rx,col){ // contêiner 6 x 2.6 x 2.5 (rx = deitado ao longo de z)
+  const mat=M(col!=null?col:CTN[(ctnI++)%CTN.length],{roughness:.7,metalness:.35});
+  const m=box(x,y,z,rx?2.5:6,2.6,rx?6:2.5,mat,{edges:true,edgeMat:ctnEdge});
+  for(let i=-2;i<=2;i++){const r=new T.Mesh(boxGeo(rx?2.56:.08,2.3,rx?.08:2.56),mat);r.position.set(rx?0:i*1.1,0,rx?i*1.1:0);m.add(r)}
+  return m;
+}
+function pine(x,z,h){
+  const g=new T.Group();g.position.set(x,0,z);world.add(g);
+  const tr=new T.Mesh(new T.CylinderGeometry(.18,.25,h*.35,7),M(0x5a3d26,{roughness:.9}));tr.position.y=h*.175;g.add(tr);
+  for(let i=0;i<3;i++){const c=new T.Mesh(new T.ConeGeometry(h*(.32-i*.07),h*.4,8),M(0x2f5d3a,{roughness:.9}));c.position.y=h*(.38+i*.2);g.add(c);
+    const s=new T.Mesh(new T.ConeGeometry(h*(.2-i*.05),h*.14,8),M(0xf4f8fb,{roughness:1}));s.position.y=h*(.5+i*.2);g.add(s)}
+  boxes.push({minX:x-.3,maxX:x+.3,minY:0,maxY:h,minZ:z-.3,maxZ:z+.3});
+}
+
+/* ----- navio cargueiro (mapa grande) ----- */
+function buildShip(){
+  clearWorld();mapName='navio';BOUNDS={x:46,z:31};amb.intensity=.3;hemi.intensity=1.05;ctnI=0;
+  scene.background=new T.Color(0x8fc4dc);scene.fog=new T.Fog(0x8fc4dc,70,190);
+  const hull=M(0x7a2a24,{roughness:.7}),hullDark=M(0x3b3f45,{roughness:.6,metalness:.4}),deck=M(0x4a5550,{roughness:.9}),
+    rust=M(0x8a5a3a,{roughness:.9}),white=M(0xe8ecef,{roughness:.7}),yellow=M(0xf2b632,{roughness:.6}),concrete=M(0x77746d,{roughness:.95}),
+    holdM=M(0x4c5752,{roughness:.9}),glass=M(0x8fd3ff,{transparent:true,opacity:.35,roughness:.1}),inv=null;
+  const sea=new T.Mesh(new T.PlaneGeometry(500,500),M(0x2a7fa0,{roughness:.25,metalness:.1}));sea.rotation.x=-Math.PI/2;sea.position.y=-1.2;world.add(sea);
+  // --- cais (z 15.5..31) ---
+  box(0,-1,23.25,92,1,15.5,concrete);
+  box(0,-1.2,15.7,92,1.2,.4,yellow,{nocol:true});
+  for(let x=-44;x<=44;x+=6)cyl(x,0,15.9,.25,.5,hullDark,8);
+  wallX(-46,46,31,0,1.2,.4,M(0x5c6670,{metalness:.5}));box(0,0,31,92,6,.4,inv,{nomesh:true});
+  wallZ(15.5,31,-46,0,6,.4,inv,[]);wallZ(15.5,31,46,0,6,.4,inv,[]);
+  // pilhas de contêineres no cais (corredores)
+  for(const [x,z,rx,y] of [[-40,27,0,0],[-40,27,0,2.6],[-33,20,1,0],[-28,27.5,0,0],[-20,22,0,0],[-20,22,0,2.6],[-12,27.5,0,0],
+                           [-4,21,1,0],[10,27.5,0,0],[10,27.5,0,2.6],[17,21,0,0],[26,27.5,0,0],[33,20,1,0],[40,27,0,0],[40,27,0,2.6]])container(x,y,z,rx);
+  propBox(ENV+'Crate.gltf',-24.5,0,22,1.4,1.3,1.4);propBox(ENV+'Crate.gltf',-14.5,0,20.5,1.4,1.3,1.4);propBox(ENV+'Crate.gltf',4,0,25,1.4,1.3,1.4);
+  propBox(ENV+'Pallet.gltf',22,0,18.5,1.8,.4,1.4);propBox(ENV+'ExplodingBarrel.gltf',-36,0,18.2,.8,1.05,.8);propBox(ENV+'ExplodingBarrel.gltf',36,0,24.5,.8,1.05,.8);
+  propBox(ENV+'Barrier_Single.gltf',0,0,29,2.2,1.1,1);propBox(ENV+'SackTrench_Small.gltf',-8,0,18.5,2.2,1.1,1);propBox(ENV+'SackTrench_Small.gltf',28,0,18.5,2.2,1.1,1);
+  prop(ENV+'StreetLight.gltf',-30,0,30,{h:6,ry:Math.PI});prop(ENV+'StreetLight.gltf',30,0,30,{h:6,ry:Math.PI});
+  // guindaste do cais (pórtico)
+  for(const [x,z] of [[-5,17.2],[5,17.2],[-5,29.5],[5,29.5]])box(x,0,z,.9,14,.9,yellow);
+  box(0,14,17.2,11,1,1,yellow,{nocol:true});box(0,14,29.5,11,1,1,yellow,{nocol:true});
+  box(-5,14,23.35,1,1,13.3,yellow,{nocol:true});box(5,14,23.35,1,1,13.3,yellow,{nocol:true});
+  box(0,15,10,2,1.2,42,yellow,{nocol:true});box(0,13.2,25,3,1.8,3,white,{nocol:true});
+  for(const x of [-.6,.6])box(x,8.6,0,.06,6.4,.06,hullDark,{nocol:true});
+  const hang=container(0,6,0,0,0xd35400);boxes.pop();
+  // --- casco ---
+  const X1=-38,X2=34,ZH=15;
+  box((X1+X2)/2,-3,-ZH-.25,X2-X1,7.1,.5,hull);wallX(X1,X2,ZH+.25,-3,7.1,.5,hull,[[-27.3,-24.7,9],[16.7,19.3,9]]);
+  box(X2+.25,-3,0,.5,7.1,ZH*2+1,hull);
+  // proa em ponta (visual) + parede de colisão
+  const prow=new T.Mesh(new T.CylinderGeometry(ZH+.5,ZH+.5,7.1,3,1,false,Math.PI,Math.PI),hull);prow.scale.set(.42,1,1);prow.position.set(X1,.55,0);world.add(prow);
+  box(X1-.25,0,0,.5,6,ZH*2+1,inv,{nomesh:true});box(X1-3,0,0,6,6,1,inv,{nomesh:true});
+  box(0,0,-ZH-.25,X2-X1+10,6,.5,inv,{nomesh:true});
+  // faixa clara do casco e grade
+  box((X1+X2)/2,2.7,-ZH-.25,X2-X1,.25,.56,white,{nocol:true});
+  // --- convés (y=3) com o porão aberto no meio ---
+  const HOLD={x1:-14,x2:14,z1:-7,z2:7};
+  slab(X1,X2,-ZH,ZH,3,.3,deck,[HOLD]);
+  box(0,-1,0,28,1,14,holdM);
+  // paredes do porão (do chão do porão até o convés)
+  box(0,0,-7.15,28,2.7,.3,holdM);box(0,0,7.15,28,2.7,.3,holdM);box(-14.15,0,0,.3,2.7,14.6,holdM);box(14.15,0,0,.3,2.7,14.6,holdM);
+  for(const z of [-7.25,7.25])box(0,3,z,28,.5,.12,yellow,{nocol:true});
+  // escadas para descer no porão
+  steps(-14,-5.25,'x',1,0,3,9,-.3,.55,2.4,rust);
+  steps(14,5.25,'x',-1,0,3,9,-.3,.55,2.4,rust);
+  // porão: contêineres e caixas (dá pra subir de caixa em caixa)
+  for(const [x,z,rx] of [[-5,-4.5,0],[5,4.5,0],[7,-3.6,0]])container(x,0,z,rx);
+  container(-6,0,5.7,0,0x5d6d7e);
+  propBox(ENV+'Crate.gltf',0,0,0,1.4,1.3,1.4);propBox(ENV+'Crate.gltf',-1.2,0,-2.2,1.3,1.3,1.3);
+  propBox(ENV+'Crate.gltf',-6,0,3.4,1.3,1.3,1.3);propBox(ENV+'Crate.gltf',10.5,0,-2,1.3,1.3,1.3);
+  // grade do convés: água (alta, invisível) e cais (com 2 passarelas)
+  box((X1+X2)/2,3,-ZH+.1,X2-X1,1.1,.12,hullDark,{nocol:true});
+  wallX(X1,X2,ZH-.1,3,1.1,.12,hullDark,[[-27.5,-24.5,9],[16.5,19.5,9]]);
+  // passarelas do cais até o convés
+  for(const gx of [-26,18]){
+    steps(gx,21.3,'z',-1,0,0,10,.3,.55,2.6,M(0x6b6f74,{metalness:.5}));
+    box(gx,2.7,15.65,2.6,.3,1.5,deck);
+    for(const s of [-1,1])box(gx+s*1.35,0,18.6,.08,4.1,6.2,hullDark,{nocol:true});
+  }
+  // --- convés: contêineres de cada lado do porão ---
+  for(const [x,z,rx,y] of [[-30,10.5,0,3],[-21,-11.5,0,3],[-21,-11.5,0,5.6],[-9,11.5,0,3],[-8,-11.5,0,3],[2,11.5,0,3],[2,11.5,0,5.6],[6,-11.5,0,3],[16,-12,0,3],[24,11.5,1,3]])container(x,y,z,rx);
+  propBox(ENV+'Crate.gltf',-27,3,-11.5,1.4,1.3,1.4);propBox(ENV+'Crate.gltf',12,3,9.5,1.3,1.3,1.3);propBox(ENV+'Crate.gltf',-16,3,-9,1.3,1.3,1.3);
+  propBox(ENV+'Crate.gltf',-13.2,3,-12.4,1.4,1.3,1.4);propBox(ENV+'Crate.gltf',3.8,3,9.2,1.3,1.3,1.3);
+  // proa: guinchos e cobertura
+  for(const [x,z] of [[-33,-6],[-33,6]]){cylCol(x,3,z,.9,1.2,hullDark,12)}
+  box(-35.5,3,0,1,1.1,4,rust);propBox(ENV+'SackTrench_Small.gltf',-29,3,-3,2.2,1.1,1);propBox(ENV+'SackTrench_Small.gltf',-29,3,3,2.2,1.1,1);
+  cyl(-37.5,3,0,.12,7,white,6);
+  // tampas laterais no convés
+  box(-20,3,6,1,1.2,2.4,rust);box(20,3,-6,1,1.2,2.4,rust);box(-20,3,-6,1,1.2,2.4,rust);box(18,3,6,1,1.2,2.4,rust);
+  // --- ponte de comando (popa) x 24..34, z -8..8 ---
+  const BX1=24,BX2=34,bw=M(0xf0f0ea,{roughness:.8});
+  // térreo (convés 3 até 6.3)
+  wallX(BX1,BX2,-8,3,3.3,.3,bw,[[30,32]]);wallX(BX1,BX2,8,3,3.3,.3,bw,[[29,31]]);
+  wallZ(-8,8,BX1,3,3.3,.3,bw,[[-1.3,1.3]]);wallZ(-8,8,BX2,3,3.3,.3,bw,[]);
+  box(29,3,-3,3,1,1.2,rust);box(28,3,3.5,1.2,1,1.2,rust);
+  // 1º andar (6.6) com varanda ao norte
+  slab(BX1,BX2,-8,11,6.6,.3,deck);
+  wallX(BX1,BX2,-8,6.6,3.3,.3,bw,[[27,29]]);wallX(BX1,BX2,8,6.6,3.3,.3,bw,[[32.1,33.9]]);
+  wallZ(-8,8,BX1,6.6,3.3,.3,bw,[[-5,-2,2.3],[2,5,2.3]]);wallZ(-8,8,BX2,6.6,3.3,.3,bw,[]);
+  box(BX1,7.6,-3.5,.06,1.3,3,glass,{nocol:true});box(BX1,7.6,3.5,.06,1.3,3,glass,{nocol:true});
+  box(BX1,6.6,-3.5,.3,1,3,bw);box(BX1,6.6,3.5,.3,1,3,bw);
+  box(29,6.6,0,3,1,1,hullDark);
+  wallX(BX1,BX2,11,6.6,1.1,.12,hullDark,[]);wallZ(8,11,BX1,6.6,1.1,.12,hullDark,[]);
+  // escada externa: convés -> 1º andar (lado sul, z -10..-8)
+  steps(22,-9,'x',1,3,3,12,.3,.55,2,rust);
+  wallX(22,28.6,-10.05,3,4.5,.1,hullDark,[]);
+  // escada: varanda -> teto (lado norte, z 8.5..10.5)
+  steps(BX2-.6,9.5,'x',-1,6.6,6.6,12,.3,.55,2,rust);
+  // teto (10.2)
+  slab(BX1,BX2,-8,8.5,10.2,.3,bw);
+  wallX(BX1,BX2,-8,10.2,1.1,.12,hullDark,[]);wallZ(-8,8.5,BX1,10.2,1.1,.12,hullDark,[]);wallZ(-8,8.5,BX2,10.2,1.1,.12,hullDark,[]);
+  cyl(31,10.2,-4,.7,2.6,M(0x333a40),10);box(30,12.8,-4,.2,4,.2,white,{nocol:true});box(30,15,-4,3,.1,.1,white,{nocol:true});
+  // chaminé
+  box(31,10.2,4,3,4,2.4,hull);box(31,14.2,4,3.1,.6,2.5,hullDark,{nocol:true});
+  // botes salva-vidas
+  for(const z of [-13.6,13.6]){const b=new T.Mesh(new T.CylinderGeometry(.9,.9,5,10),M(0xff6a2a));b.rotation.z=Math.PI/2;b.scale.set(1,1,.7);b.position.set(29,5.2,z);world.add(b)}
+  // --- spawns ---
+  TSPAWNS=[[[-34,0,-10],[-34,0,10],[-33,0,-2],[-33,0,2],[-30,0,-8],[-30,0,8]].map(([x,y,z])=>({x,y:3,z})),
+           [[21,0,-3],[21,0,3],[31,0,-12],[31,0,12.5],[27,0,0],[30,0,0]].map(([x,y,z])=>({x,y:3,z}))];
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-38,0,22],[-14,0,24],[0,0,20],[22,0,24],[38,0,20],[0,0,-1.5],[-10,3,-10],[10,3,10],[29,6.6,9.5],[-24,0,18]].map(([x,y,z])=>({x,y,z})));
+  if(!G.inf)for(const [x,y,z] of [[-30,0,22],[30,0,22],[0,0,3],[-10,3,9.5],[10,3,-9.5],[29,10.2,0]])addPick(x,y,z,20);
+  buildNav();
+}
+
+/* ----- base na neve (mapa grande) ----- */
+let ICE=[];
+function cabin(x,z,w,d,doors,wood,roof){
+  // doors: lista de [lado, posição] (lado: 'n','s','l','o')
+  const g=(side)=>doors.filter(q=>q[0]===side).map(q=>[q[1]-.8,q[1]+.8]);
+  wallX(x-w/2,x+w/2,z-d/2,0,3,.25,wood,g('s').map(([a,b])=>[x+a,x+b]));
+  wallX(x-w/2,x+w/2,z+d/2,0,3,.25,wood,g('n').map(([a,b])=>[x+a,x+b]));
+  wallZ(z-d/2,z+d/2,x-w/2,0,3,.25,wood,g('o').map(([a,b])=>[z+a,z+b]));
+  wallZ(z-d/2,z+d/2,x+w/2,0,3,.25,wood,g('l').map(([a,b])=>[z+a,z+b]));
+  box(x,3,z,w+.6,.25,d+.6,roof);box(x,3.25,z,w+.2,.35,d-1.2,M(0xf4f8fb,{roughness:1}),{nocol:true});
+}
+function buildSnow(){
+  clearWorld();mapName='neve';BOUNDS={x:46,z:34};amb.intensity=.45;hemi.intensity=1.15;ICE=[{x1:-12,x2:12,z1:-8,z2:8}];
+  scene.background=new T.Color(0xcfdde8);scene.fog=new T.Fog(0xcfdde8,40,150);
+  const snow=M(0xeef3f7,{roughness:1}),snow2=M(0xdfe8ef,{roughness:1}),rock=M(0x8a949c,{roughness:.95}),wood=M(0x7a4e2e,{roughness:.85}),
+    roof=M(0x5a3a2a,{roughness:.9}),metal=M(0x59636b,{metalness:.5,roughness:.45}),red=M(0xc0392b,{roughness:.7}),concrete=M(0xa4aaae,{roughness:.95}),
+    ice=M(0xbfe6f5,{roughness:.05,metalness:.2,transparent:true,opacity:.92}),iceB=M(0xd8f2fb,{roughness:.1,transparent:true,opacity:.85});
+  box(0,-1,0,96,1,72,snow);
+  const out=new T.Mesh(new T.PlaneGeometry(400,400),snow2);out.rotation.x=-Math.PI/2;out.position.y=-.05;world.add(out);
+  // montanhas ao fundo
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r=rnd(80,110),h=rnd(18,40);const m=new T.Mesh(new T.ConeGeometry(rnd(14,24),h,6),rock);m.position.set(Math.cos(a)*r,h/2-1,Math.sin(a)*r);world.add(m);
+    const c=new T.Mesh(new T.ConeGeometry(h*.22,h*.3,6),snow);c.position.set(m.position.x,h*.86-1,m.position.z);world.add(c)}
+  // bordas: rochas e cerca
+  box(0,0,-34.3,93,4,.6,rock);box(0,0,34.3,93,4,.6,rock);box(-46.3,0,0,.6,4,69,rock);box(46.3,0,0,.6,4,69,rock);
+  for(let i=0;i<22;i++){const x=-44+i*4.2;for(const s of [-1,1])box(x,3.5,s*34.3,rnd(2,4),rnd(.6,1.6),.8,snow,{nocol:true})}
+  // lago congelado (escorrega!)
+  const lake=new T.Mesh(new T.CircleGeometry(1,40),ice);lake.rotation.x=-Math.PI/2;lake.scale.set(13.5,9.5,1);lake.position.set(0,.02,0);world.add(lake);
+  for(const [x,z,w,d,h] of [[-6,-3,1.6,1.2,1.1],[5,3.5,1.4,1.6,1.2],[0,-6.5,2,1,1],[-3,5,1.2,1.2,1.4],[8,-4,1.2,1.4,1.1]])box(x,0,z,w,h,d,iceB);
+  // torre de rádio (0,25): escada até a plataforma (6)
+  steps(-12.5,25,'x',1,0,0,20,.3,.5,2,metal);
+  box(0,5.7,25,5,.3,5,metal);
+  wallX(-2.5,2.5,27.5,6,1.1,.12,metal,[]);wallX(-2.5,2.5,22.5,6,1.1,.12,metal,[]);wallZ(22.5,27.5,2.5,6,1.1,.12,metal,[]);wallZ(22.5,27.5,-2.5,6,1.1,.12,metal,[[24,26,9]]);
+  for(const [x,z] of [[-2.2,22.8],[2.2,22.8],[-2.2,27.2],[2.2,27.2]])box(x,0,z,.35,5.7,.35,red);
+  for(const y of [1.9,3.8])for(const s of [-1,1]){box(0,y,25+s*2.2,4.4,.15,.15,red,{nocol:true});box(s*2.2,y,25,.15,.15,4.4,red,{nocol:true})}
+  const mast=new T.Mesh(new T.CylinderGeometry(.08,.25,16,6),red);mast.position.set(0,14,25);world.add(mast);
+  for(let i=0;i<4;i++){const d=new T.Mesh(new T.ConeGeometry(.9-i*.15,.5,10,1,true),M(0xf0f0f0,{side:T.DoubleSide}));d.rotation.z=Math.PI/2;d.position.set(.4,9+i*3,25);world.add(d)}
+  box(4,0,25,2.4,1.8,2,concrete);box(-4.5,0,29,2,1.2,1.4,metal);
+  // hangar (0,-25): aberto dos lados, passarela no fundo
+  const hw=M(0x6d7b85,{metalness:.35,roughness:.6});
+  wallX(-11,11,-31,0,6,.4,hw,[]);wallX(-11,11,-19,0,6,.4,hw,[[-4.5,4.5,4.5]]);
+  wallZ(-31,-19,-11,0,6,.4,hw,[[-27.5,-22.5,3.2]]);wallZ(-31,-19,11,0,6,.4,hw,[[-27.5,-22.5,3.2]]);
+  box(0,6,-25,23,.4,12.8,M(0x4a555c,{metalness:.4}));
+  box(0,3.2,-29.6,21.4,.3,2.4,metal);wallX(-10.8,10.8,-28.4,3.5,1.1,.1,metal,[[-6.5,-4.5,9]]);
+  steps(-10.5,-27.4,'x',1,0,0,11,.3,.55,1.8,metal);
+  box(-5.5,0,-24.5,4.5,2,2.6,M(0xe67e22,{roughness:.6}));box(-5.5,2,-24.5,2.2,1,2.4,M(0xe67e22),{nocol:true});
+  box(6,0,-23.5,2.6,1.3,4,metal);propBox(ENV+'Crate.gltf',3,0,-28,1.4,1.3,1.4);propBox(ENV+'Crate.gltf',8.5,0,-29.5,1.3,1.3,1.3);
+  propBox(ENV+'GasTank.gltf',-8.5,0,-21,1.2,1.6,1.2);
+  // cabanas
+  cabin(-24,-15,8,6,[['n',-1.5],['l',0]],wood,roof);
+  cabin(24,15,8,6,[['s',1.5],['o',0]],wood,roof);
+  cabin(-22,17,7,6,[['s',0],['l',1]],wood,roof);
+  cabin(22,-17,7,6,[['n',0],['o',-1]],wood,roof);
+  cabin(-21,-27,6,5,[['n',0],['l',0]],wood,roof);
+  cabin(21,27,6,5,[['s',0],['o',0]],wood,roof);
+  for(const [x,z,r] of [[-24,-13.6,0],[24,13.6,Math.PI],[-22,15.6,0],[22,-15.6,Math.PI]])prop(FUR+'bedSingle.glb',x+1.8,0,z,{h:.7,ry:r});
+  propBox(ENV+'Crate.gltf',-26.5,0,-16.5,1.3,1.3,1.3);propBox(ENV+'Crate.gltf',26.5,0,16.5,1.3,1.3,1.3);
+  // bases dos times
+  for(const s of [-1,1]){
+    const bx=s*40;
+    box(bx-s*5,0,-9,.6,2.2,6,concrete);box(bx-s*5,0,9,.6,2.2,6,concrete);
+    box(bx,0,-14,10,2.2,.6,concrete);box(bx,0,14,10,2.2,.6,concrete);
+    propBox(ENV+'SackTrench_Small.gltf',bx-s*7,0,0,2.4,1.1,1,{ry:Math.PI/2});
+    // torre de vigia com escada
+    box(bx+s*3,2.4,-11,4,.3,4,wood);for(const [a,b] of [[-1.8,-1.8],[1.8,-1.8],[-1.8,1.8],[1.8,1.8]])box(bx+s*3+a,0,-11+b,.3,2.4,.3,wood);
+    steps(bx+s*3,-4.05,'z',-1,0,0,9,.3,.55,1.6,wood);
+    wallX(bx+s*3-2,bx+s*3+2,-13,2.7,1,.12,wood,[]);
+    const flag=new T.Mesh(boxGeo(.1,1,1.4),Basic(TEAMC[s<0?0:1]));flag.position.set(bx+s*4.5,4.6,0);world.add(flag);cyl(bx+s*4.5,0,0,.08,5.2,M(0xffffff),6);
+    const pad=new T.Mesh(new T.PlaneGeometry(7,18),Basic(TEAMC[s<0?0:1],{transparent:true,opacity:.18,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(bx+s*1.5,.02,0);world.add(pad);
+    propBox(ENV+'GasTank.gltf',bx+s*3,0,11,1.2,1.6,1.2);
+  }
+  // montes de neve e pedras (cobertura)
+  for(const [x,z,w,d,h] of [[-30,0,2.4,4,1.2],[30,0,2.4,4,1.2],[-18,4,3,1.6,1.1],[18,-4,3,1.6,1.1],[-16,-8,1.6,2.6,1.3],[16,8,1.6,2.6,1.3],
+                            [-32,-24,4,2,1.6],[32,24,4,2,1.6],[-34,24,2.6,2.6,2],[34,-24,2.6,2.6,2],[-6,14,3,1.4,1.1],[6,-14,3,1.4,1.1],[0,15,1.4,1.4,1.4],[-14,28,3,1.6,1.4],[14,-29,3,1.6,1.4]])box(x,0,z,w,h,d,(x*z)%2?snow2:rock);
+  for(const [x,z] of [[-10,12],[10,-12],[-28,8],[28,-8]]){cylCol(x,0,z,.8,2.2,red,12);box(x,2.2,z,1.7,.2,1.7,snow,{nocol:true})}
+  for(const [x,z,h] of [[-38,-28,6],[-40,24,7],[38,28,6.5],[40,-24,7],[-30,30,5.5],[30,-30,5.8],[-17,-30,6],[18,31,6.2],[-30,-12,5],[30,12,5],[-26,-29,5.4],[26,29,5.6],[8,30,5],[-8,-31,5],[-44,20,6],[44,-20,6]])pine(x,z,h);
+  // boneco de neve
+  for(const [x,z] of [[-14,-14],[14,14]]){const a=new T.Mesh(new T.SphereGeometry(.6,12,10),snow);a.position.set(x,.55,z);world.add(a);const b=new T.Mesh(new T.SphereGeometry(.42,12,10),snow);b.position.set(x,1.35,z);world.add(b);const c=new T.Mesh(new T.SphereGeometry(.28,12,10),snow);c.position.set(x,1.95,z);world.add(c);boxes.push({minX:x-.5,maxX:x+.5,minY:0,maxY:2.2,minZ:z-.5,maxZ:z+.5})}
+  TSPAWNS=[[[-39,-10],[-39,-5],[-39,0],[-39,5],[-39,10],[-37,-3],[-37,3]].map(([x,z])=>({x,y:0,z})),[[39,10],[39,5],[39,0],[39,-5],[39,-10],[37,3],[37,-3]].map(([x,z])=>({x,y:0,z}))];
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-24,-15],[24,15],[-22,17],[22,-17],[0,-25],[-6,25],[0,0],[-30,-30],[30,30],[-21,-27],[21,27],[-30,20],[30,-20]].map(([x,z])=>({x,y:0,z})));
+  if(!G.inf)for(const [x,y,z] of [[-24,0,-15],[24,0,15],[0,6,25],[0,3.5,-29.6],[-18,0,0],[18,0,0]])addPick(x,y,z,20);
+  buildNav();
+}
+
+/* ----- shopping abandonado (mapa grande, 2 andares) ----- */
+function buildMall(){
+  clearWorld();mapName='shopping';BOUNDS={x:44,z:26};amb.intensity=.4;hemi.intensity=.75;
+  scene.background=new T.Color(0x3a3f47);scene.fog=new T.Fog(0x3a3f47,40,120);
+  const tile=M(0x7d776d,{roughness:.85}),tile2=M(0x6a655c,{roughness:.85}),wallM=M(0xd9d4c8,{roughness:.9}),shopW=M(0xc4bdb0,{roughness:.9}),
+    dark=M(0x3c4248,{roughness:.6,metalness:.3}),glass=M(0x9fd9ff,{transparent:true,opacity:.28,roughness:.1}),metal=M(0x8c959c,{metalness:.6,roughness:.35}),
+    green=M(0x3f7a4a,{roughness:.9}),dirt=M(0x5a4a3a,{roughness:1}),water=M(0x4fb4d0,{roughness:.1,transparent:true,opacity:.85}),ceil=M(0x6b6f73,{roughness:1});
+  const F2=4.5,H=6.5,X=44,Z=26;
+  const SHOPC=[0xff6b5b,0x5bb8ff,0xffd35a,0x7dff6b,0xff5ad1,0x39e6ff,0xffa24a,0xb18cff];
+  // pisos
+  box(0,-1,0,X*2,1,Z*2,tile);
+  for(let x=-40;x<40;x+=8)box(x+4,-.98,0,4,.02,12,tile2,{nocol:true});
+  const VOID={x1:-22,x2:22,z1:-6,z2:6},VW={x1:-44,x2:-38,z1:-6,z2:6},VE={x1:38,x2:44,z1:-6,z2:6};
+  slab(-X,X,-Z,Z,F2,.3,tile,[VOID,VW,VE]);
+  box(0,11,0,X*2,.3,Z*2,ceil);
+  // claraboia quebrada
+  box(0,11.3,0,40,.1,10,glass,{nocol:true});
+  // paredes externas
+  for(const y of [0,F2]){wallX(-X,X,-Z,y,y?H:F2-.3,.4,wallM,[]);wallX(-X,X,Z,y,y?H:F2-.3,.4,wallM,[]);wallZ(-Z,Z,-X,y,y?H:F2-.3,.4,wallM,[]);wallZ(-Z,Z,X,y,y?H:F2-.3,.4,wallM,[])}
+  // entradas (portas de vidro quebradas, visual)
+  for(const s of [-1,1]){box(s*43.7,0,0,.1,3,6,glass,{nocol:true});box(s*43.7,3,0,.2,.3,6.4,dark,{nocol:true})}
+  // lojas: 8 de cada lado em cada andar, x -36..36 (9 de largura), z 14..23; corredor de serviço z 23..26
+  const SX=[-36,-27,-18,-9,0,9,18,27,36];
+  let si=0;
+  for(const y of [0,F2]){
+    const h=y?H:F2-.3;
+    for(const s of [-1,1]){
+      const zf=s*14,zb=s*23;
+      // frente das lojas: vitrine + porta larga no meio de cada loja
+      const fronts=[];for(let i=0;i<8;i++){const c=(SX[i]+SX[i+1])/2;fronts.push([c-2,c+2,3])}
+      wallX(-36,36,zf,y,h,.3,shopW,fronts);
+      for(let i=0;i<8;i++){const c=(SX[i]+SX[i+1])/2;
+        box(c,y+3.1,zf-s*.2,4.4,.7,.1,Basic(SHOPC[(si++)%8]),{nocol:true});
+      }
+      // fundos com porta para o corredor de serviço (lojas alternadas)
+      const backs=[];for(let i=0;i<8;i++){if((i+(s>0?1:0)+(y?1:0))%2)continue;const c=(SX[i]+SX[i+1])/2;backs.push([c+1.5,c+3.1])}
+      wallX(-36,36,zb,y,h,.3,shopW,backs);
+      // paredes entre lojas, com passagem lateral em algumas
+      for(let i=0;i<=8;i++){const x=SX[i];const pass=(i>0&&i<8&&(i+(y?1:0))%2===0)?[[s>0?19:-21,s>0?21:-19]]:[];
+        wallZ(Math.min(zf,zb),Math.max(zf,zb),x,y,h,.3,shopW,pass.map(([a,b])=>[Math.min(a,b),Math.max(a,b)]))}
+      // corredor de serviço liga aos pátios das pontas
+      wallZ(Math.min(zb,s*26),Math.max(zb,s*26),-36,y,h,.3,shopW,[[Math.min(s*24,s*25.6),Math.max(s*24,s*25.6)]]);
+      wallZ(Math.min(zb,s*26),Math.max(zb,s*26),36,y,h,.3,shopW,[[Math.min(s*24,s*25.6),Math.max(s*24,s*25.6)]]);
+      // conteúdo das lojas
+      for(let i=0;i<8;i++){const c=(SX[i]+SX[i+1])/2,k=(i*3+(s>0?1:0)+(y?5:0))%5,zc=s*18.5;
+        if(k===0){box(c-2.5,y,zc,1,1.1,4,dark);box(c+2.5,y,zc,1,1.1,4,dark)}           // balcões
+        else if(k===1){for(const dx of [-2.5,0,2.5])box(c+dx,y,zc+s*1,.8,1.8,3,metal)} // prateleiras
+        else if(k===2){propBox(ENV+'Crate.gltf',c-1.5,y,zc,1.4,1.3,1.4);propBox(ENV+'CardboardBoxes_3.gltf',c+2,y,zc+s*2,1.4,.8,1.1);box(c-2,y,s*22,3,1.1,.8,dark)}
+        else if(k===3){propBox(FUR+'loungeSofa.glb',c,y,zc,2.4,.9,1)}
+        else{box(c,y,zc,2.4,1,1.2,metal);box(c-3,y,zc+s*2,1,2,1,shopW)}
+      }
+    }
+    // pátios das pontas (x 36..44): divisória baixa e cobertura
+    for(const s of [-1,1]){box(s*40,y,-10,1,1.1,3,metal);box(s*40,y,10,1,1.1,3,metal)}
+  }
+  // corrimões de vidro em volta dos vãos do 2º andar (pode pular!)
+  for(const V of [VOID,VW,VE]){
+    wallX(V.x1,V.x2,V.z1,F2,1.1,.12,glass,V===VOID?[[-14,-12,9]]:V===VW?[[-44,-42,9]]:[]);wallX(V.x1,V.x2,V.z2,F2,1.1,.12,glass,V===VOID?[[12,14,9]]:V===VE?[[42,44,9]]:[]);
+    if(V!==VW)wallZ(V.z1,V.z2,V.x1,F2,1.1,.12,glass,[]);if(V!==VE)wallZ(V.z1,V.z2,V.x2,F2,1.1,.12,glass,[]);
+  }
+  // escadas rolantes (atrio) e escadas das pontas
+  const esc=(x,z0,dir,base)=>{steps(x,z0,'z',dir,0,0,15,.3,.5,2,metal);
+    for(const dx of [-1.15,1.15]){const p=new T.Mesh(boxGeo(.25,1,7.8),dark);p.position.set(x+dx,2.6,z0+dir*3.75);p.rotation.x=-dir*Math.atan2(4.5,7.5);world.add(p)}};
+  esc(-13,1.5,-1);esc(13,-1.5,1);
+  steps(-43,1.5,'z',-1,0,0,15,.3,.5,2,dark);steps(43,-1.5,'z',1,0,0,15,.3,.5,2,dark);
+  // praça central: fonte, canteiros e bancos
+  cylCol(0,0,0,3,.7,tile2,20);const wt=new T.Mesh(new T.CylinderGeometry(2.7,2.7,.1,20),water);wt.position.set(0,.65,0);world.add(wt);cylCol(0,.7,0,.5,1.6,tile2,10);
+  for(const [x,z] of [[-8,-3],[8,3],[-18,3],[18,-3]]){box(x,0,z,3,.7,1.4,dirt);const t=new T.Mesh(new T.SphereGeometry(1,10,8),green);t.position.set(x,1.4,z);world.add(t)}
+  for(const [x,z] of [[-5,4],[5,-4],[-23,-10],[23,10],[-23,10],[23,-10]])propBox(FUR+'bench.glb',x,0,z,2,.6,.7);
+  // corredores (z 6..14): quiosques e cobertura
+  for(const [x,z] of [[-28,-10],[28,10],[-8,-10],[8,10]])box(x,0,z,3,1.2,1.6,metal);
+  for(const [x,z] of [[-28,10],[28,-10],[-16,10],[16,-10]])box(x,F2,z,3,1.2,1.6,metal);
+  propBox(ENV+'Barrier_Single.gltf',-30,F2,-8,2.2,1.1,1);propBox(ENV+'Barrier_Single.gltf',30,F2,8,2.2,1.1,1);
+  propBox(ENV+'Debris_Pile.gltf',0,F2,-10,2.4,.6,2.4);propBox(ENV+'TrashContainer.gltf',-34,0,-12,2,1.6,1.2);propBox(ENV+'TrashContainer.gltf',34,0,12,2,1.6,1.2);
+  for(const [x,z,y] of [[-20,-10,0],[20,10,0],[-4,10,F2],[4,-10,F2],[-40,-18,0],[40,18,F2]])prop(FUR+'pottedPlant.glb',x,y,z,{h:1.5});
+  // luzes no teto
+  for(let x=-36;x<=36;x+=12)for(const z of [-10,10]){box(x,10.85,z,3,.12,.5,Basic(0xfff3c4),{nocol:true});box(x,F2-.42,z,3,.12,.5,Basic(0xfff3c4),{nocol:true})}
+  for(const s of [-1,1]){const fl=new T.Mesh(boxGeo(.1,1,1.4),Basic(TEAMC[s<0?0:1]));fl.position.set(s*43.5,6.5,-8);world.add(fl)}
+  TSPAWNS=[[[-41,0,-12],[-41,0,-8],[-41,0,8],[-41,0,12],[-39,0,-16],[-39,0,16],[-41,F2,-12],[-41,F2,12]].map(([x,y,z])=>({x,y,z})),
+           [[41,0,12],[41,0,8],[41,0,-8],[41,0,-12],[39,0,16],[39,0,-16],[41,F2,12],[41,F2,-12]].map(([x,y,z])=>({x,y,z}))];
+  SPAWNS=TSPAWNS[0].slice(0,6).concat(TSPAWNS[1].slice(0,6),[[-31.5,0,-18],[31.5,0,18],[-4.5,0,-18],[4.5,0,18],[-22.5,F2,18],[22.5,F2,-18],[0,F2,-10],[0,F2,10],[-30,0,0],[30,0,0],[-13.5,0,-24.6],[13.5,F2,24.6]].map(([x,y,z])=>({x,y,z})));
+  if(!G.inf)for(const [x,y,z] of [[-22.5,0,18],[22.5,0,-18],[0,F2,-10],[0,F2,10],[-41,F2,-9],[40,0,0]])addPick(x,y,z,20);
+  buildNav();
+}
+
 /* ----- navegação dos bots ----- */
 function buildNavInter(){
   const doors=INTER.filter(i=>i.kind==='door');
@@ -454,16 +767,19 @@ function nearestNode(p){
 }
 function astar(s,g){
   if(!s||!g)return null;if(s===g)return [g];
-  const N=NAV.nodes,open=[s.i],came=new Map(),gs=new Map([[s.i,0]]),fs=new Map(),closed=new Set();
-  const H=n=>Math.hypot(n.x-g.x,(n.y-g.y)*2,n.z-g.z);fs.set(s.i,H(s));let it=0;
-  while(open.length&&it++<3500){
-    let bi=0;for(let i=1;i<open.length;i++)if(fs.get(open[i])<fs.get(open[bi]))bi=i;
-    const cur=open[bi];open[bi]=open[open.length-1];open.pop();
+  const N=NAV.nodes,came=new Map(),gs=new Map([[s.i,0]]),closed=new Set();
+  const H=n=>Math.hypot(n.x-g.x,(n.y-g.y)*2,n.z-g.z);
+  const hp=[[H(s),s.i]];
+  const push=e=>{hp.push(e);let i=hp.length-1;while(i>0){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}};
+  const pop=()=>{const top=hp[0],last=hp.pop();if(hp.length){hp[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<hp.length&&hp[l][0]<hp[m][0])m=l;if(r<hp.length&&hp[r][0]<hp[m][0])m=r;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];i=m}}return top};
+  let it=0;
+  while(hp.length&&it++<12000){
+    const cur=pop()[1];if(closed.has(cur))continue;
     if(cur===g.i){const path=[N[cur]];let k=cur;while(came.has(k)){k=came.get(k);path.unshift(N[k])}return path}
     closed.add(cur);const a=N[cur];
     const nbs=a.drop!=null?a.nb.concat([a.drop]):a.nb;
     for(const j of nbs){if(closed.has(j))continue;const b=N[j],t=gs.get(cur)+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-      if(t<(gs.has(j)?gs.get(j):1e9)){came.set(j,cur);gs.set(j,t);fs.set(j,t+H(b));if(!open.includes(j))open.push(j)}}
+      if(t<(gs.has(j)?gs.get(j):1e9)){came.set(j,cur);gs.set(j,t);push([t+H(b),j])}}
   }
   return null;
 }
@@ -852,7 +1168,10 @@ function infectFighter(f){if(f.kind==='remote'){broadcast({t:'team',id:f.id,tm:1
 /* ---------- bandeira e domínio ---------- */
 const MAPOBJ={
   praia:{flags:[{x:-28.5,y:0,z:0},{x:28.5,y:0,z:0}],dom:[{x:-3,y:0,z:-12,n:'A'},{x:0,y:0,z:3.5,n:'B'},{x:3,y:0,z:12.5,n:'C'}]},
-  predio:{flags:[{x:-15,y:0,z:-8},{x:15,y:0,z:8}],dom:[{x:-3,y:0,z:-12,n:'A'},{x:0,y:0,z:0,n:'B'},{x:4,y:8,z:10,n:'C'}]}
+  predio:{flags:[{x:-15,y:0,z:-8},{x:15,y:0,z:8}],dom:[{x:-3,y:0,z:-12,n:'A'},{x:0,y:0,z:0,n:'B'},{x:4,y:8,z:10,n:'C'}]},
+  navio:{flags:[{x:-34,y:3,z:0},{x:21,y:3,z:0}],dom:[{x:-22,y:0,z:24,n:'A'},{x:0,y:0,z:-1.5,n:'B'},{x:10,y:3,z:-8.5,n:'C'}]},
+  neve:{flags:[{x:-42,y:0,z:0},{x:42,y:0,z:0}],dom:[{x:0,y:0,z:-25,n:'A'},{x:0,y:0,z:0,n:'B'},{x:0,y:6,z:25,n:'C'}]},
+  shopping:{flags:[{x:-40,y:0,z:0},{x:40,y:0,z:0}],dom:[{x:-30,y:0,z:0,n:'A'},{x:0,y:4.5,z:10,n:'B'},{x:30,y:0,z:0,n:'C'}]}
 };
 let CF=[],DP=[],objNetT=0,domT=0;
 function snapPt(p){const n=nearestNode(p);return n?{x:n.x,y:n.y,z:n.z}:{x:p.x,y:p.y,z:p.z}}
@@ -1015,6 +1334,9 @@ function ensureClones(f){if(!f.clones)f.clones=[0,1,2].map(()=>{const h=makeProc
 function moveFighter(f,vx,vz,jump,fly,dt){
   const py=f.pos.y;
   if(f.dashT>0){f.dashT-=dt;vx=-Math.sin(f.yaw)*22;vz=-Math.cos(f.yaw)*22;if(Math.random()<dt*40)burst(_c.set(f.pos.x,f.pos.y+.5,f.pos.z).clone(),0x7dff6b,1,1)}
+  if(ICE.length&&f.ground&&f.pos.y<.3&&ICE.some(r=>f.pos.x>r.x1&&f.pos.x<r.x2&&f.pos.z>r.z1&&f.pos.z<r.z2)){
+    const k=1-Math.exp(-dt*1.6);f.ivx=(f.ivx||0)+(vx-(f.ivx||0))*k;f.ivz=(f.ivz||0)+(vz-(f.ivz||0))*k;vx=f.ivx;vz=f.ivz}
+  else{f.ivx=vx;f.ivz=vz}
   f.pos.x+=vx*dt;f.pos.z+=vz*dt;
   pushOut(f.pos,.42,f.pos.y);
   f.pos.x=clamp(f.pos.x,-BOUNDS.x,BOUNDS.x);f.pos.z=clamp(f.pos.z,-BOUNDS.z,BOUNDS.z);
@@ -1310,7 +1632,7 @@ const arr3=a=>Array.isArray(a)&&a.length===3?new T.Vector3(num(a[0],-500,500),nu
 function remoteOf(id){return fighters.find(f=>f.kind==='remote'&&f.id===id)}
 function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
-function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=c.map==='predio'?'predio':'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;return o}
+function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;return o}
 function stateOf(f){return {t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
   w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||''}}
 function onNet(d,from){
@@ -1594,7 +1916,7 @@ function mmStatic(){
   const k=mapName+'|'+boxes.length;if(MM.key===k&&MM.cv)return;if(MM.key.split('|')[0]===mapName&&MM.cv&&time-MM.bt<3)return;
   MM.key=k;MM.bt=time;const sc=MM.sc,Wd=Math.ceil(BOUNDS.x*2*sc),Hd=Math.ceil(BOUNDS.z*2*sc);
   const cv=MM.cv||document.createElement('canvas');cv.width=Wd;cv.height=Hd;MM.cv=cv;const c=cv.getContext('2d');
-  c.clearRect(0,0,Wd,Hd);c.fillStyle=mapName==='praia'?'rgba(232,214,160,.35)':'rgba(170,180,190,.28)';c.fillRect(0,0,Wd,Hd);
+  c.clearRect(0,0,Wd,Hd);c.fillStyle={praia:'rgba(232,214,160,.35)',neve:'rgba(235,242,248,.3)',navio:'rgba(110,140,160,.3)'}[mapName]||'rgba(170,180,190,.28)';c.fillRect(0,0,Wd,Hd);
   const list=boxes.filter(b=>!(b.maxY-b.minY<.5&&b.minY>.3)&&b.maxY>.25).sort((a,b)=>a.maxY-b.maxY);
   for(const b of list){const tall=b.maxY-b.minY>1.6;c.fillStyle=tall?'rgba(225,240,245,.92)':'rgba(140,160,168,.85)';
     c.fillRect((b.minX+BOUNDS.x)*sc,(b.minZ+BOUNDS.z)*sc,Math.max(1,(b.maxX-b.minX)*sc),Math.max(1,(b.maxZ-b.minZ)*sc))}
@@ -1666,8 +1988,8 @@ function startMatch(m,cfg){
   if(roundMode()){G.time=0;G.limit=0}ZR.n=1;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;
   if(G.mode==='ctf')G.limit=3;if(G.mode==='dom')G.limit=150;
   me.name=S.name;if(m==='local')me.id='me';
-  if(G.mode==='coop')buildArena();else if(G.map==='predio')buildTower();else buildBeach();
-  autoHealth(G.map==='praia'?4:5);
+  if(G.mode==='coop')buildArena();else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall}[G.map]||buildBeach)();
+  autoHealth(BIGMAP[G.map]?9:G.map==='praia'?4:5);
   objSetup();
   matchT=roundMode()?roundT():(G.time||0);$('board').style.display='';document.body.classList.toggle('zmode',roundMode());
   if(teamMode()){if(m==='local'||NET.host)setTeam(me,zmode()?G.side:0);}else setTeam(me,-1);
