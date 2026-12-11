@@ -324,20 +324,38 @@ function astar(s,g){
 }
 
 /* =================== personagens =================== */
+const QB={armR:'UpperArmR',armL:'UpperArmL',lowR:'LowerArmR',lowL:'LowerArmL'};
+const TS_A={idle:'Idle',walk:'Walk',run:'Run',jump:'Jump',death:'Death'};
+const KB={armR:'arm-right',armL:'arm-left'},KA={idle:'idle',walk:'walk',run:'sprint',jump:'jump',death:'die'};
+const TS_GUNS=['AK','GrenadeLauncher','Knife_1','Knife_2','Pistol','Revolver','Revolver_Small','RocketLauncher','ShortCannon','Shotgun','Shovel','SMG','Sniper','Sniper_2'];
+const ts=(name,f)=>({name,kind:'gltf',file:'models/toonshooter/characters/'+f+'.gltf',height:1.95,turn:Math.PI,bones:QB,anim:TS_A,hide:TS_GUNS});
+const kn=(name,f)=>({name,kind:'gltf',file:'models/kenney/mini-characters/character-'+f+'.glb',height:1.85,turn:Math.PI,bones:KB,anim:KA,armDown:true});
 const CHARS={
   ninja:{name:'Ninja',kind:'proc',color:0x3d434d},
+  soldado:ts('Soldado','Character_Soldier'),
+  mercenario:ts('Mercenário','Character_Enemy'),
+  hazmat:ts('Hazmat','Character_Hazmat'),
+  recruta:kn('Recruta','soldier'),
+  cavaleiro:kn('Cavaleiro','knight'),
+  alien:kn('Alien','alien'),
+  zumbi:kn('Zumbi','zombie'),
+  robozinho:kn('Robozinho','robot'),
+  operario:kn('Operário','worker'),
+  ana:kn('Ana','female-a'),
+  leo:kn('Léo','male-b'),
   agente:{name:'Agente',kind:'proc',color:0x6a2a2a,visor:0xffbf3c},
-  robo:{name:'Robô',kind:'gltf',file:'models/robot.glb',height:1.95,turn:Math.PI,
-    bones:{armR:'UpperArmR',armL:'UpperArmL',lowR:'LowerArmR',lowL:'LowerArmL'},
-    anim:{idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',death:'Death'}}
+  robo:{name:'Robô',kind:'gltf',file:'models/robot.glb',height:1.95,turn:Math.PI,bones:QB,anim:{idle:'Idle',walk:'Walking',run:'Running',jump:'Jump',death:'Death'}}
 };
 const CHAR_IDS=Object.keys(CHARS);
 if(!CHARS[S.char])S.char='ninja';
 const gltfLoader=T.GLTFLoader?new T.GLTFLoader():null;
-for(const id of CHAR_IDS){const C=CHARS[id];if(C.kind!=='gltf'||!gltfLoader)continue;
+function ensureChar(id){
+  const C=CHARS[id];if(!C||C.kind!=='gltf'||!gltfLoader||C.loading)return;C.loading=true;
   gltfLoader.load(C.file,g=>{C.src=g;const bb=new T.Box3().setFromObject(g.scene);C.scale=C.height/Math.max(.01,bb.max.y-bb.min.y);C.minY=bb.min.y;
+    if(C.armDown){g.scene.updateMatrixWorld(true);C.axes={};const q=new T.Quaternion();for(const k in C.bones){const b=g.scene.getObjectByName(C.bones[k]);if(b){b.getWorldQuaternion(q);const wp=b.getWorldPosition(new T.Vector3());C.axes[k]=new T.Vector3(Math.sign(wp.x)||1,0,0).applyQuaternion(q.invert()).normalize()}}}
+    if(C.hide)for(const n of C.hide){const o=g.scene.getObjectByName(n);if(o)o.visible=false}
     g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material&&o.material.map)o.material.map.encoding=T.sRGBEncoding}});
-    for(const f of fighters)if(f.char===id&&f.model.type!=='gltf')rebuildModel(f);if(!mode&&me.char===id)rebuildModel(me);
+    for(const f of fighters)if(f.char===id&&f.model.type!=='gltf')rebuildModel(f);
   },undefined,()=>{C.failed=true});
 }
 const ghostMat=Basic(0x39e6ff,Object.assign({opacity:.32},ADD));
@@ -377,9 +395,9 @@ function makeGltf(C){
   const W_=weaponParts(arms[1],{trim,dark,visor,wood});
   const jet=new T.Mesh(new T.ConeGeometry(.13,.6,8),Basic(0x6fe6ff,Object.assign({opacity:.85},ADD)));jet.position.set(0,.55,.32);jet.rotation.x=Math.PI;jet.visible=false;g.add(jet);
   if(acts.idle)acts.idle.play();
-  return Object.assign({type:'gltf',g,inner,mixer,acts,cur:'idle',bones,legs:null,arms,jet,armor:null},W_);
+  return Object.assign({type:'gltf',axes:C.axes||{},g,inner,mixer,acts,cur:'idle',bones,legs:null,arms,jet,armor:null},W_);
 }
-function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;if(C.kind==='gltf'&&C.src)return makeGltf(C);return makeProc(C.kind==='proc'?C:CHARS.ninja,false)}
+function makeModel(charId){const C=CHARS[charId]||CHARS.ninja;ensureChar(charId);if(C.kind==='gltf'&&C.src)return makeGltf(C);return makeProc(C.kind==='proc'?C:CHARS.ninja,false)}
 function setHeroWeapon(h,prim,cur){for(const k in h.guns)h.guns[k].visible=cur==='prim'&&k===prim;h.sword.visible=cur==='sword'}
 function rebuildModel(f){
   const old=f.model,vis=old.g.visible,pos=old.g.position.clone();scene.remove(old.g);
@@ -957,10 +975,10 @@ function netTick(dt){
 }
 
 /* =================== visual por quadro =================== */
-const _q=new T.Quaternion(),_q2=new T.Quaternion(),_v=new T.Vector3(),_v2=new T.Vector3(),YAX=new T.Vector3(0,1,0);
-function aimBone(bone,dirWorld){
+const _q=new T.Quaternion(),_q2=new T.Quaternion(),_v=new T.Vector3(),_v2=new T.Vector3(),YAX=new T.Vector3(0,1,0),NYAX=new T.Vector3(0,-1,0);
+function aimBone(bone,dirWorld,ax){
   if(!bone||!bone.parent)return;
-  bone.parent.getWorldQuaternion(_q2);_q.setFromUnitVectors(YAX,dirWorld);bone.quaternion.copy(_q2.invert().multiply(_q));
+  bone.parent.getWorldQuaternion(_q2);_q.setFromUnitVectors(ax||YAX,dirWorld);bone.quaternion.copy(_q2.invert().multiply(_q));
 }
 function poseHero(f,dt){
   const h=f.model;
@@ -988,7 +1006,7 @@ function poseHero(f,dt){
     for(const [i,bn,lb] of [[1,'armR','lowR'],[0,'armL','lowL']]){
       if(i===0&&f.cur!=='prim')continue;
       const arm=h.arms[i];arm.getWorldQuaternion(_q);_v.set(0,-1,0).applyQuaternion(_q);
-      aimBone(h.bones[bn],_v);if(h.bones[bn])h.bones[bn].updateMatrixWorld(true);aimBone(h.bones[lb],_v);
+      aimBone(h.bones[bn],_v,h.axes[bn]);if(h.bones[bn])h.bones[bn].updateMatrixWorld(true);aimBone(h.bones[lb],_v,h.axes[lb]);
     }
   }
   h.jet.visible=f.flying;if(f.flying)h.jet.scale.y=.8+Math.random()*.5;
