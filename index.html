@@ -18,50 +18,69 @@
 <body>
 <div id="look"></div>
 <div id="hud">
-  <div id="tl">
+  <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <div class="bars"><div class="bar"><i id="hpf"></i><span id="hpt">100</span></div><div class="bar fuel"><i id="fuf"></i></div></div>
   </div>
-  <div id="feed"></div>
-  <div id="tc"><b id="t1">Onda 1</b><span id="t2">00:00</span><span id="t3">0 abates</span></div>
-  <div id="board"></div>
-  <div id="tr"><span id="wname">Metralhadora</span><b id="ammo">30</b><span id="res"> / 60</span></div>
+  <div id="feed" class="hm" data-hid="feed"></div>
+  <div id="tc" class="hm" data-hid="tc"><b id="t1">Onda 1</b><span id="t2">00:00</span><span id="t3">0 abates</span></div>
+  <div id="board" class="hm" data-hid="board"></div>
+  <div id="tr" class="hm" data-hid="tr"><span id="wname">Metralhadora</span><b id="ammo">30</b><span id="res"> / 60</span></div>
   <div id="scope"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="msg"></div><div id="sub"></div>
   <div id="hurt"></div>
+  <div id="angel">Modo anjo</div>
 </div>
 
 <div class="ctl stick" data-id="stick"><div class="knob" id="knob"></div></div>
 <div class="ctl" data-id="fire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><span>Atirar</span></div>
 <div class="ctl" data-id="scope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l7 7M10 6v8M6 10h8"/></svg><span>Mira</span></div>
-<div class="ctl" data-id="skill"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2-8 5-8s5 3 5 8z"/><circle cx="4.5" cy="9" r="2.2" opacity=".65"/><path d="M0 21c0-4 1.6-6.5 4.5-6.5 1 0 1.8.3 2.4.8C6 16.8 5.6 19 5.6 21z" opacity=".65"/><circle cx="19.5" cy="9" r="2.2" opacity=".65"/><path d="M24 21c0-4-1.6-6.5-4.5-6.5-1 0-1.8.3-2.4.8.9 1.5 1.3 3.7 1.3 5.7z" opacity=".65"/></svg><span>Clones</span><b id="skcd"></b></div>
+<div class="ctl" data-id="skill" hidden><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2-8 5-8s5 3 5 8z"/></svg><span>Clones</span><b id="skcd"></b></div>
 <div class="ctl" data-id="jump"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 9h-5v10H9V11H4z"/></svg><span>Pular</span></div>
 <div class="ctl" data-id="grenade"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="11" cy="15" r="7"/><rect x="8.5" y="4.5" width="5" height="4" rx="1"/><path d="M13.5 6c3-2.5 7-1 7 3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Granada</span><em id="gcount">3</em></div>
-<div class="ctl" data-id="fly"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l5 7h-3.5v5h-3V8H7z"/><path d="M2 13l10 5 10-5v4l-10 5-10-5z"/></svg><span>Voar</span></div>
 <div class="ctl" data-id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M21 3v6h-6z" fill="currentColor" stroke="none"/></svg><span>Recarregar</span></div>
 <div class="ctl" data-id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8h15l-4-4M21 16H6l4 4"/></svg><span>Arma</span></div>
 
-<div id="editbar">Arraste os botões <button class="btn g" id="editReset">Restaurar</button><button class="btn" id="editDone">Concluir</button></div>
+<div id="editbar">Arraste os botões e o placar <button class="btn g" id="editReset">Restaurar</button><button class="btn" id="editDone">Concluir</button></div>
 
 <!-- menu principal -->
-<div class="ov show" id="menu"><div class="card wide">
+<div class="ov show" id="menu"><div class="card side">
   <h1>Arena Mini</h1>
-  <p class="lead">Tiro em terceira pessoa com bonequinhos. Escolha um modo.</p>
   <div id="rot">Dica: gire o celular para deitado.</div>
   <label class="field">Seu nome <input id="pname" maxlength="14" autocomplete="off" spellcheck="false"></label>
+  <div class="charsel"><span>Personagem</span><button class="arw" id="chPrev" aria-label="Personagem anterior">‹</button><b id="chName">Ninja</b><button class="arw" id="chNext" aria-label="Próximo personagem">›</button></div>
   <div class="modes">
-    <button class="mode" id="mTrain"><b>Campo de treinamento</b><span>Ondas de zumbis e feras saindo de 4 portais.</span></button>
-    <button class="mode" id="mDM"><b>Mata-mata</b><span>Contra bots, num prédio de 3 andares. Quem fizer 20 abates primeiro vence.</span></button>
-    <button class="mode" id="mMP"><b>Multiplayer</b><span>Mata-mata online com amigos, por código de sala.</span></button>
+    <button class="mode" id="mBots"><b>Jogar contra bots</b><span>Mata-mata em equipe ou todos contra todos.</span></button>
+    <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código de um amigo.</span></button>
+    <button class="mode" id="mTrain"><b>Treinamento</b><span>Ondas de zumbis e feras.</span></button>
   </div>
-  <label class="field small">Bots no mata-mata <select id="botN"><option>3</option><option selected>5</option><option>7</option></select></label>
   <div class="keys" id="keyhelp">
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
-    <div><kbd>Espaço</kbd> pular · <kbd>F</kbd> voar</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma</div>
-    <div><kbd>G</kbd> granada · <kbd>E</kbd> clones</div><div><kbd>Esc</kbd> configurações</div>
+    <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma</div>
+    <div><kbd>G</kbd> segure para mirar a granada</div><div><kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
+</div></div>
+
+<!-- configurar partida / criar sala -->
+<div class="ov" id="setup"><div class="card wide">
+  <h2 id="setupTitle">Partida contra bots</h2>
+  <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button></div></div>
+  <div class="opt"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button></div></div>
+  <div class="grid2">
+    <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>
+    <label class="opt"><span>Limite de abates</span><select id="oLimit"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+    <label class="opt"><span>Tempo</span><select id="oTime"><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option><option value="0">Sem limite</option></select></label>
+    <label class="opt" id="oFillW"><span>Completar com bots</span><select id="oFill"><option value="1">Sim</option><option value="0">Não</option></select></label>
+  </div>
+  <div class="checks">
+    <label class="chk"><input type="checkbox" id="oInf"> Munição infinita</label>
+    <label class="chk"><input type="checkbox" id="oGren"> Granadas</label>
+    <label class="chk"><input type="checkbox" id="oFly"> Voo</label>
+  </div>
+  <p id="setupNote" class="status"></p>
+  <div class="acts"><button class="btn" id="setupGo">Começar</button><button class="btn g" id="setupBack">Voltar</button></div>
 </div></div>
 
 <!-- multiplayer -->
@@ -75,7 +94,7 @@
 </div></div>
 
 <!-- escolha de arma / renascer -->
-<div class="ov" id="load"><div class="card wide">
+<div class="ov glass" id="load"><div class="card wide">
   <h2 id="loadTitle">Escolha sua arma</h2>
   <p id="loadSub" class="status"></p>
   <div class="weps" id="weps"></div>
@@ -86,14 +105,14 @@
 <div class="ov" id="cfg"><div class="card">
   <h2>Configurações</h2>
   <div class="row"><label for="sSens">Sensibilidade</label><input type="range" id="sSens" min="0.2" max="3" step="0.05"><output id="oSens"></output></div>
-  <div class="row"><label for="sSize">Tamanho dos botões</label><input type="range" id="sSize" min="0.6" max="1.6" step="0.05"><output id="oSize"></output></div>
+  <div class="row"><label for="sSize">Tamanho dos botões</label><input type="range" id="sSize" min="0.6" max="1.6" step="0.05"><output id="oSize2"></output></div>
   <div class="row"><label for="sAlpha">Visibilidade dos botões</label><input type="range" id="sAlpha" min="0.05" max="1" step="0.05"><output id="oAlpha"></output></div>
   <label class="chk"><input type="checkbox" id="sInv"> Inverter eixo vertical da câmera</label>
   <label class="chk"><input type="checkbox" id="sSnd"> Som ligado</label>
   <label class="chk">Qualidade gráfica <select id="sQ"><option value="alta">Alta</option><option value="baixa">Baixa (mais leve)</option></select></label>
   <div class="acts">
     <button class="btn" id="cfgBack">Voltar</button>
-    <button class="btn g" id="cfgEdit">Mover botões</button>
+    <button class="btn g" id="cfgEdit">Mover botões e placar</button>
     <button class="btn g" id="cfgReset">Restaurar padrão</button>
     <button class="btn g" id="cfgFull">Tela cheia</button>
     <button class="btn g" id="cfgMenu">Sair para o menu</button>
@@ -108,6 +127,8 @@
 </div></div>
 
 <script src="js/three.min.js"></script>
+<script src="js/GLTFLoader.js"></script>
+<script src="js/SkeletonUtils.js"></script>
 <script src="js/peerjs.min.js"></script>
 <script src="js/game.js"></script>
 </body>

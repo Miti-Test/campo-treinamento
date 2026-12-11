@@ -114,3 +114,32 @@ select{font:15px "Chakra Petch",sans-serif;background:#071014;color:#eaf6f8;bord
 @media(max-height:460px){.card{padding:12px 16px}.card h1{font-size:28px}.row{margin:5px 0}.mode{min-height:0;padding:8px 12px}.lead{display:none}.weps{gap:6px}.wep{padding:8px}}
 @media(max-width:520px){.weps{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){#feed div{animation:none}}
+/* ---- v3: telas novas ---- */
+.ctl[hidden]{display:none!important}
+#angel{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);font-weight:700;font-size:15px;color:#fff;background:rgba(57,230,255,.25);border:1px solid var(--cy);padding:2px 12px;border-radius:12px;display:none}
+body.angel #angel{display:block}
+.ov.glass{background:rgba(2,8,10,.05)}
+.ov.glass .card{background:rgba(10,24,28,.38)}
+.ov.glass .wep{background:rgba(13,31,36,.45)}
+.ov.glass .wep.sel{background:rgba(44,38,16,.7)}
+#menu{background:linear-gradient(90deg,rgba(2,8,10,.8) 0,rgba(2,8,10,.55) 45%,transparent 70%)}
+.card.side{width:min(560px,100%);background:rgba(10,24,28,.82)}
+@media(min-width:760px){#menu .card.side{margin:auto auto auto 4vw}}
+.charsel{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}
+.charsel b{min-width:7em;text-align:center;color:var(--amb);font-size:18px}
+.arw{width:44px;height:44px;border-radius:50%;border:2px solid var(--amb);background:transparent;color:var(--amb);font:700 26px/1 "Chakra Petch",sans-serif;cursor:pointer;padding:0 0 4px}
+.opt{display:grid;gap:6px;margin:0 0 12px;font-size:14px;color:#bcd}
+.opt select{width:100%;min-height:40px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:700 15px "Chakra Petch",sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid rgba(255,191,60,.45);background:transparent;color:#eaf6f8;cursor:pointer}
+.seg button.sel{background:var(--amb);border-color:var(--amb);color:#1d1400}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.checks{display:flex;flex-wrap:wrap;gap:0 18px}
+body.editing #hud{display:block}
+body.editing #hud>*:not(.hm){display:none}
+body.editing .hm{pointer-events:auto;outline:2px dashed var(--amb);outline-offset:3px;cursor:move;touch-action:none}
+body.editing #board:empty::before{content:"Placar";padding:2px 8px;background:rgba(0,0,0,.4)}
+body.editing #feed:empty::before{content:"Avisos de abate";padding:2px 8px;background:rgba(0,0,0,.4)}
+.hm.moved{right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important}
+.teamR{color:#ff6b5b}.teamB{color:#5bb8ff}
+#board div.tR{border-left:3px solid #ff6b5b}#board div.tB{border-left:3px solid #5bb8ff}
