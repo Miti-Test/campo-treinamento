@@ -1,0 +1,4 @@
+Toon Shooter Game Kit (Dec 2022) por Quaternius — licença CC0 (domínio público).
+https://quaternius.com/packs/toonshootergamekit.html
+Todos os .gltf têm geometria e texturas embutidas (sem .bin externo). Fence.png é a textura original, já embutida em Barrier_Large/Barrier_Fixed/MetalFence.
+Personagens: animações Death, Duck, HitReact, Idle, Idle_Shoot, Jump, Jump_Idle, Jump_Land, No, Punch, Run, Run_Gun, Run_Shoot, Walk, Walk_Shoot, Wave, Yes.
