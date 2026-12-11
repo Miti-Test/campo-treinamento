@@ -190,3 +190,14 @@ body.bigmap #board,body.bigmap #feed,body.bigmap #round{visibility:hidden}
 .wep.no{animation:shk .35s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #money{display:block;margin-top:4px;font-size:15px;font-weight:800;color:#7dff8a;text-shadow:0 1px 3px #000}
 .whd b{min-width:0;overflow-wrap:anywhere;line-height:1.1}.whd img{width:54px}
+
+/* v8: números de dano, câmera da morte, bate-papo */
+.dmgn{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:18px;color:#fff;text-shadow:0 0 3px #000,0 2px 4px #000;pointer-events:none;animation:dmgup .85s ease-out forwards}
+.dmgn.hd{color:#ffd23a;font-size:22px}
+@keyframes dmgup{0%{opacity:1;margin-top:0;scale:1.25}100%{opacity:0;margin-top:-42px;scale:.9}}
+#kcam{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:20px;font-weight:800;color:#ff8a7a;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap}
+#chatBtn{display:none;pointer-events:auto}body.mpmode #chatBtn{display:grid}
+#chatMenu{position:absolute;left:calc(64px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));display:none;grid-template-columns:1fr 1fr;gap:6px;pointer-events:auto;z-index:4;background:rgba(6,16,20,.85);padding:8px;border-radius:12px;border:2px solid rgba(255,210,90,.5)}
+#chatMenu.show{display:grid}
+#chatMenu button{font:inherit;font-size:14px;font-weight:700;color:#eaf6f8;background:#0d1f24;border:2px solid rgba(255,255,255,.2);border-radius:9px;padding:8px 10px;text-align:left}
+#feed .chatln{border-left-color:#ffd23a;color:#fff6c8}#feed .chatln.tR{border-left-color:#ff6b5b}#feed .chatln.tB{border-left-color:#5bb8ff}
