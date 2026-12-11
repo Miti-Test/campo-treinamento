@@ -29,7 +29,7 @@
   <div id="scope"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="msg"></div><div id="sub"></div>
-  <div id="hurt"></div><div id="infect"></div><div id="stunTxt">Atordoado! Sem tiros por alguns segundos</div><div id="round"></div>
+  <div id="hurt"></div><div id="infect"></div><div id="stunTxt">Atordoado! Sem tiros por alguns segundos</div><div id="round"></div><div id="prepTxt"></div>
   <div id="angel">Modo anjo</div>
 </div>
 
@@ -76,9 +76,9 @@
     <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>
     <label class="opt" id="oLimitW"><span>Limite de abates</span><select id="oLimit"><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
     <label class="opt" id="oTimeW"><span>Tempo</span><select id="oTime"><option value="300">5 min</option><option value="600">10 min</option><option value="900">15 min</option><option value="0">Sem limite</option></select></label>
-    <label class="opt" id="oSideW"><span>Seu lado</span><select id="oSide"><option value="0">Humanos</option><option value="1">Zumbis</option></select></label>
     <label class="opt" id="oFillW"><span>Completar com bots</span><select id="oFill"><option value="1">Sim</option><option value="0">Não</option></select></label>
   </div>
+  <div class="opt" id="oSideW"><span>Seu lado</span><div class="seg sidepick" id="oSide"><button type="button" data-v="0"><img id="oSideImg" src="img/char_soldado.png" alt="">Humanos</button><button type="button" data-v="1"><img src="img/char_zumbi.png" alt="">Zumbis</button></div></div>
   <div class="checks">
     <label class="chk"><input type="checkbox" id="oInf"> Munição infinita</label>
     <label class="chk"><input type="checkbox" id="oGren"> Granadas</label>
@@ -107,6 +107,14 @@
 </div></div>
 
 <!-- configurações -->
+<div class="ov" id="lobby"><div class="card wide">
+  <h2 id="lobTitle">Sala</h2>
+  <p id="lobSub" class="status"></p>
+  <div id="lobTeams" class="lobteams"></div>
+  <p id="lobNote" class="status"></p>
+  <div class="acts"><button class="btn" id="lobGo">Começar</button><button class="btn g" id="lobLeave">Sair</button></div>
+</div></div>
+
 <div class="ov" id="cfg"><div class="card">
   <h2>Configurações</h2>
   <div class="row"><label for="sSens">Sensibilidade</label><input type="range" id="sSens" min="0.2" max="3" step="0.05"><output id="oSens"></output></div>
