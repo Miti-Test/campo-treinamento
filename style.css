@@ -209,3 +209,14 @@ body.zpick #zpick{display:grid}
 #zpick button{font:inherit;color:#eaf6f8;background:#0d1f24;border:2px solid rgba(255,255,255,.18);border-radius:9px;padding:5px 7px;text-align:left;display:grid;gap:2px}
 #zpick button.sel{border-color:#7dff6b;background:#14301a}
 #zpick b{font-size:14px;color:#9dff8a}#zpick small{font-size:11px;color:#bcd;line-height:1.2}
+
+/* v10: modos */
+.mdesc{margin:6px 0 0;font-size:13px;color:#bcd}
+#oMode{flex-wrap:wrap}
+#objHud{position:absolute;left:50%;top:calc(46px + env(safe-area-inset-top));transform:translateX(-50%);display:none;gap:6px;align-items:center;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.4);padding:3px 10px;border-radius:10px;white-space:nowrap}
+body.objmode #objHud{display:flex}
+body.objmode #board:not(.moved){top:calc(74px + env(safe-area-inset-top))}
+#objHud .dp{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:3px solid #fff;font-weight:900;background:conic-gradient(rgba(255,255,255,.55) calc(var(--p)*360deg),rgba(0,0,0,.3) 0)}
+#objHud .dp.tR{border-color:#ff6b5b;color:#ffb0a8}#objHud .dp.tB{border-color:#5bb8ff;color:#b0dcff}
+#objHud small{font-size:11px;color:#cde}
+body.ovopen #objHud,body.bigmap #objHud{visibility:hidden}
