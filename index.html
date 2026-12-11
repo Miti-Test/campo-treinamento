@@ -25,6 +25,7 @@
   <div id="feed" class="hm" data-hid="feed"></div>
   <div id="tc" class="hm" data-hid="tc"><b id="t1">Onda 1</b><span id="t2">00:00</span><span id="t3">0 abates</span></div>
   <div id="board" class="hm" data-hid="board"></div>
+  <div id="mm" class="hm" data-hid="mm"><canvas id="mmc"></canvas></div>
   <div id="tr" class="hm" data-hid="tr"><span id="wname">Metralhadora</span><b id="ammo">30</b><span id="res"> / 60</span></div>
   <div id="scope"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
@@ -35,7 +36,7 @@
 
 <div class="ctl stick" data-id="stick"><div class="knob" id="knob"></div></div>
 <div class="ctl" data-id="fire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><span>Atirar</span></div>
-<div class="ctl" data-id="scope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l7 7M10 6v8M6 10h8"/></svg><span>Mira</span></div>
+<div class="ctl" data-id="scope"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l7 7M10 6v8M6 10h8"/></svg><span id="scLbl">Mira</span></div>
 <div class="ctl" data-id="skill" hidden><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3"/><path d="M7 21c0-5 2-8 5-8s5 3 5 8z"/></svg><span id="skLbl">Clones</span><b id="skcd"></b></div>
 <div class="ctl" data-id="jump"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 9h-5v10H9V11H4z"/></svg><span>Pular</span></div>
 <div class="ctl" data-id="grenade"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="11" cy="15" r="7"/><rect x="8.5" y="4.5" width="5" height="4" rx="1"/><path d="M13.5 6c3-2.5 7-1 7 3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span id="grenLbl">Granada</span><em id="gcount">3</em></div>
@@ -62,7 +63,7 @@
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
     <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma</div>
     <div><kbd>G</kbd> granada (zumbi: pedra)</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
-    <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar</div><div><kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
+    <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
 </div></div>
@@ -122,6 +123,7 @@
   <div class="row"><label for="sAlpha">Visibilidade dos botões</label><input type="range" id="sAlpha" min="0.05" max="1" step="0.05"><output id="oAlpha"></output></div>
   <label class="chk"><input type="checkbox" id="sInv"> Inverter eixo vertical da câmera</label>
   <label class="chk"><input type="checkbox" id="sSnd"> Som ligado</label>
+  <label class="chk">Minimapa <select id="sMap"><option value="norte">Norte fixo</option><option value="girar">Gira com o boneco</option></select></label>
   <label class="chk">Qualidade gráfica <select id="sQ"><option value="alta">Alta</option><option value="baixa">Baixa (mais leve)</option></select></label>
   <div class="acts">
     <button class="btn" id="cfgBack">Voltar</button>

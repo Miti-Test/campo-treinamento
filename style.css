@@ -172,3 +172,13 @@ body.zmode #round{display:block}
 #prepTxt{position:absolute;left:50%;top:41%;transform:translateX(-50%);font-size:26px;font-weight:800;color:#ffe27a;text-shadow:0 2px 8px #000;pointer-events:none}
 @media(max-height:460px){.lobhd img{height:44px}.lobp img{height:32px}}
 body.ovopen #msg,body.ovopen #sub,body.ovopen #prepTxt,body.ovopen #board,body.ovopen #round{visibility:hidden}
+
+/* v6: minimapa */
+#mm{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(78px + env(safe-area-inset-top));width:108px;height:108px;pointer-events:auto;border-radius:50%;box-shadow:0 0 0 2px rgba(255,210,90,.55),0 2px 8px rgba(0,0,0,.5);cursor:pointer;touch-action:none}
+#mm canvas{position:static!important;inset:auto!important;width:100%!important;height:100%!important;display:block;border-radius:inherit;z-index:auto}
+#mm.big{left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(92vw,150vh);height:min(62vw,88vh);border-radius:14px;background:rgba(6,16,20,.92);z-index:5}
+body.zmode #mm:not(.big):not(.moved){top:calc(80px + env(safe-area-inset-top))}
+#feed:not(.moved){left:calc(128px + env(safe-area-inset-left))}
+body.zoom #mm:not(.big),body.ovopen #mm{visibility:hidden}
+body.editing #mm{pointer-events:auto}
+body.bigmap #board,body.bigmap #feed,body.bigmap #round{visibility:hidden}
