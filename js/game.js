@@ -76,6 +76,10 @@ const GUNS='toonshooter/guns/';
 const swingDur=f=>(MELEE[f.mel]||MELEE.sword).rate;
 const BOT_GUNS=['rifle','rifle','smg','smg','pistol','revolver','shotgun','cannon','sniper','dmr','glauncher','rocket'];
 const STANCE_SPD=[1,.5,.25],STANCE_SPR=[1,.7,.5],STANCE_EYE=[1.6,1.15,.55];
+const WCATS=[['pist','Pistolas'],['fuzil','Fuzis'],['snip','Snipers'],['d12','12'],['expl','Explosivos']];
+{const WM={pistol:['pist',0],revolver_s:['pist',300],revolver:['pist',550],smg:['fuzil',800],rifle:['fuzil',1250],sniper:['snip',2000],dmr:['snip',1500],shotgun:['d12',900],cannon:['d12',1100],glauncher:['expl',2200],rocket:['expl',2800]};
+ for(const k in WEAP){const m=WM[k]||['fuzil',1000];WEAP[k].cat=m[0];WEAP[k].price=m[1]}}
+const MONEY0=800;
 if(!WEAP[S.prim])S.prim='rifle';if(!MELEE[S.mel])S.mel='sword';if(!THROW[S.thr])S.thr='gren';
 const WEP_ICON={rifle:'<svg viewBox="0 0 120 30" fill="currentColor"><rect x="4" y="10" width="70" height="9" rx="2"/><rect x="74" y="12" width="40" height="4"/><rect x="34" y="18" width="9" height="11" rx="2"/><rect x="50" y="18" width="7" height="9"/><rect x="0" y="9" width="10" height="14" rx="2"/></svg>',
   shotgun:'<svg viewBox="0 0 120 30" fill="currentColor"><rect x="0" y="10" width="26" height="12" rx="3"/><rect x="24" y="10" width="60" height="8" rx="2"/><rect x="36" y="17" width="30" height="6" rx="2" opacity=".7"/><rect x="84" y="11" width="32" height="6"/></svg>',
@@ -583,6 +587,9 @@ const aimRing=new T.Mesh(new T.RingGeometry(.9,1.15,32),Basic(0xff3030,{transpar
 /* =================== regras da partida =================== */
 let G={mode:'training',inf:false,gren:true,fly:true,limit:0,time:0};
 let TS=[0,0];
+const shopMode=()=>mode!=='training'&&(G.mode==='tdm'||G.mode==='dm');
+function owns(f,k){return !shopMode()||!f.owned||f.owned.has(k)}
+function botGun(f){if(!shopMode())return pick(BOT_GUNS);const c=BOT_GUNS.filter(k=>owns(f,k)||WEAP[k].price<=f.money);const k=c.length?pick(c):'pistol';if(!owns(f,k)){f.money-=WEAP[k].price;f.owned.add(k)}return k}
 const teamMode=()=>G.mode==='tdm'||G.mode==='zombi';
 const zmode=()=>G.mode==='zombi';
 const enemyOf=(a,b)=>a!==b&&(!teamMode()||a.team!==b.team);
@@ -750,7 +757,7 @@ function applyDamage(v,dmg,by,head,w){
   if(v.hp<=0)killFighter(v,by,head,w);
 }
 function killFighter(v,by,head,w){
-  v.hp=0;v.alive=false;v.deaths++;v.roundDead=true;v.deadT=0;v.zoom=false;v.cloneT=0;v.protect=0;
+  v.hp=0;v.alive=false;v.deaths++;if(shopMode())v.money=(v.money||0)+150;v.roundDead=true;v.deadT=0;v.zoom=false;v.cloneT=0;v.protect=0;
   burst(_c.set(v.pos.x,v.pos.y+1,v.pos.z).clone(),0xff5a3a,14,5);
   onKill(v.id,v.name,v.team,by?by.id:'',by?by.name:'',by?by.team:-1,head);
   if(mode==='mp')netSend({t:'kill',v:v.id,vn:v.name,vt:v.team,by:by?by.id:'',bn:by?by.name:'',bt:by?by.team:-1,hd:head?1:0});
@@ -788,7 +795,7 @@ function newRound(remote){
 }
 function onKill(vid,vname,vteam,bid,bname,bteam,head){
   const k=fighters.find(f=>f.id===bid&&f.kind!=='remote');
-  if(k&&bid!==vid)k.kills++;
+  if(k&&bid!==vid){k.kills++;if(shopMode()){const g=300+(head?100:0);k.money=(k.money||0)+g;if(k===me)sub('+$'+g+(head?' (tiro na cabeça)':''),1.2)}}
   if(teamMode()&&!zmode()&&bteam>=0&&bteam!==vteam&&isAuthority())TS[bteam]++;
   if(bid)feed(bid===me.id?'Você':bname,vid===me.id?'você':vname,head,false,bteam,vteam);
   if(bid===me.id&&head)headT=.3;
@@ -932,7 +939,7 @@ const press={fire:false,fly:false,gren:false},stick={x:0,y:0},keys=new Set();
 let botSeq=0;
 function addBot(team){
   const i=botSeq++,f=makeFighter('bot','bot'+i+'-'+Math.floor(rnd(100,999)),'Bot '+BOTNAMES[i%BOTNAMES.length],pick(CHAR_IDS));
-  f.prim=pick(BOT_GUNS);f.mel=pick(['sword','knife1','knife2','shovel']);f.thr=pick(['gren','fire']);
+  f.money=MONEY0;f.owned=new Set(['pistol']);f.prim=shopMode()?'pistol':pick(BOT_GUNS);f.mel=pick(['sword','knife1','knife2','shovel']);f.thr=pick(['gren','fire']);
   f.bot={path:null,pi:0,replan:0,target:null,think:0,vis:false,strafe:1,strafeT:0,react:0,err:rnd(.03,.055),stuckT:0,last:new T.Vector3(),respawn:rnd(.5,2.5),aimHead:false,slow:false};
   setTeam(f,team);return f;
 }
@@ -940,7 +947,7 @@ const _e1=new T.Vector3(),_e2=new T.Vector3(),_bd=new T.Vector3();
 function botTick(f,dt){
   const B=f.bot;if(LOBBY)return;
   if(prepT>0&&f.alive){moveFighter(f,0,0,false,false,dt);return}
-  if(!f.alive){if(matchOver||zmode())return;B.respawn-=dt;if(B.respawn<=0){f.prim=pick(BOT_GUNS);spawnFighter(f,pickSpawn(f));B.respawn=rnd(2.5,4)}return}
+  if(!f.alive){if(matchOver||zmode())return;B.respawn-=dt;if(B.respawn<=0){f.prim=botGun(f);spawnFighter(f,pickSpawn(f));B.respawn=rnd(2.5,4)}return}
   B.think-=dt;
   if(B.think<=0){
     B.think=.25;
@@ -1363,6 +1370,7 @@ function feed(a,b,head,info,ta,tb){
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
 function hud(){
   if(!mode)return;
+  txt('money',shopMode()?'$ '+(me.money||0):'');
   drawMini();
   if(LOBBY)renderLobby();
   txt('prepTxt',prepT>0?'Preparação '+Math.ceil(prepT):'');document.body.classList.toggle('prep',prepT>0);
@@ -1455,7 +1463,7 @@ function resetCommon(){
   while(enemies.length)removeEnemy(enemies[0]);
   for(const g of grenades)scene.remove(g.m);grenades.length=0;
   for(const f of fighters.slice())if(f!==me)removeFighter(f);
-  me.kills=me.deaths=0;me.alive=false;me.model.g.visible=false;me.cloneT=0;me.skillCd=0;me.protect=0;me.team=-1;if(me.clones)for(const c of me.clones)c.g.visible=false;
+  me.kills=me.deaths=0;me.money=MONEY0;me.owned=new Set(['pistol']);me.alive=false;me.model.g.visible=false;me.cloneT=0;me.skillCd=0;me.protect=0;me.team=-1;if(me.clones)for(const c of me.clones)c.g.visible=false;
   time=0;$('feed').textContent='';cache.board='';$('board').textContent='';TS=[0,0];matchOver=false;botSeq=0;
   Object.assign(W,{n:0,left:0,timer:0,pause:2.5});
 }
@@ -1477,7 +1485,7 @@ function startMatch(m,cfg){
   beginPlay();
 }
 let lobbyJoin=false;
-function spawnMe(){me.joined=true;me.prim=S.prim;me.mel=S.mel;me.thr=S.thr;me.stance=0;spawnFighter(me,mapName==='arena'?{x:0,y:0,z:0}:pickSpawn(me));me.protect=0}
+function spawnMe(){me.joined=true;me.prim=owns(me,S.prim)?S.prim:'pistol';me.mel=S.mel;me.thr=S.thr;me.stance=0;spawnFighter(me,mapName==='arena'?{x:0,y:0,z:0}:pickSpawn(me));me.protect=0}
 function beginPlay(){
   LOBBY=false;balanceBots();
   for(const b of fighters)if(b.kind==='bot')spawnFighter(b,pickSpawn(b));
@@ -1531,7 +1539,7 @@ function pickSide(t){
   renderLobby(true);
 }
 function restartMatch(){
-  matchOver=false;TS=[0,0];ZR.n=1;ZR.phase='play';ZR.t=0;if(zmode())matchT=ROUND_T;for(const f of fighters){if(f.kind!=='remote'){f.kills=0;f.deaths=0}}
+  matchOver=false;TS=[0,0];ZR.n=1;ZR.phase='play';ZR.t=0;if(zmode())matchT=ROUND_T;for(const f of fighters){if(f.kind!=='remote'){f.kills=0;f.deaths=0;f.money=MONEY0;f.owned=new Set(['pistol']);if(f.bot)f.prim=shopMode()?'pistol':f.prim}}
   if(G.time)matchT=G.time;
   for(const f of fighters)if(f.kind==='bot')spawnFighter(f,pickSpawn(f));
   if(NET.host)broadcast({t:'restart'});
@@ -1560,23 +1568,27 @@ function openLoad(kind){
   else go.disabled=false;
   renderWeps();show('load');
 }
-let wepTab='prim';
+let wepTab='';
 function renderWeps(){
-  const box_=$('weps');box_.textContent='';
+  const box_=$('weps');box_.textContent='';const shop=shopMode();
+  if(!wepTab)wepTab=WEAP[S.prim].cat;
   const tabs=document.createElement('div');tabs.className='seg wtabs';
-  for(const [k,l] of [['prim','Arma principal'],['mel','Corpo a corpo'],['thr','Granada']]){const b=document.createElement('button');b.type='button';b.textContent=l;if(wepTab===k)b.className='sel';b.addEventListener('click',()=>{wepTab=k;renderWeps()});tabs.append(b)}
+  for(const [k,l] of WCATS.concat([['mel','Corpo a corpo'],['thr','Granada']])){const b=document.createElement('button');b.type='button';b.textContent=l;if(wepTab===k)b.className='sel';b.addEventListener('click',()=>{wepTab=k;renderWeps()});tabs.append(b)}
   const grid=document.createElement('div');grid.className='wgrid';
-  const T_=wepTab==='prim'?WEAP:wepTab==='mel'?MELEE:THROW,key=wepTab==='prim'?'prim':wepTab;
+  const isP=wepTab!=='mel'&&wepTab!=='thr',T_=isP?WEAP:wepTab==='mel'?MELEE:THROW,key=isP?'prim':wepTab;
   const labels=wepTab==='thr'?['Dano','Área','Alcance']:wepTab==='mel'?['Dano','Velocidade','Alcance']:['Dano','Cadência','Alcance'];
   for(const k of Object.keys(T_)){
-    if(T_[k].hidden)continue;
+    if(T_[k].hidden||(isP&&T_[k].cat!==wepTab))continue;
     const w=T_[k],sel=S[key]===k,b=document.createElement('button');b.className='wep'+(sel?' sel':'');b.type='button';
     const hd=document.createElement('div');hd.className='whd';const n=document.createElement('b');n.textContent=w.name;const im=document.createElement('img');im.src='img/w_'+k+'.png';im.alt='';im.loading='lazy';hd.append(n,im);const ds=document.createElement('small');ds.textContent=w.desc;b.append(hd,ds);
+    if(isP&&shop){const pr=document.createElement('em');pr.className='price'+(owns(me,k)?' own':w.price>me.money?' poor':'');pr.textContent=owns(me,k)?'Sua':'$ '+w.price;b.append(pr)}
     labels.forEach((l,i)=>{const r=document.createElement('div');r.className='st';const s_=document.createElement('span');s_.textContent=l;const bar=document.createElement('i');bar.style.setProperty('--v',Math.round(w.stats[i]*100)+'%');r.append(s_,bar);b.append(r)});
-    b.addEventListener('click',()=>{S[key]=k;save();if(key==='mel'||key==='thr'){me[key]=k;if(key==='mel')setHeroWeapon(me.model,me.prim,me.cur,me.mel)}else if(prepT>0&&me.alive&&!me.zombie)equip(me,k);renderWeps()});
+    b.addEventListener('click',()=>{
+      if(isP&&shop&&!owns(me,k)){if(me.money<w.price){sub('Falta $ '+(w.price-me.money)+' para comprar',1.4);b.classList.add('no');setTimeout(()=>b.classList.remove('no'),400);return}me.money-=w.price;me.owned.add(k);sfx.pick()}
+      S[key]=k;save();if(key==='mel'||key==='thr'){me[key]=k;if(key==='mel')setHeroWeapon(me.model,me.prim,me.cur,me.mel)}else if(prepT>0&&me.alive&&!me.zombie)equip(me,k);renderWeps()});
     grid.append(b);
   }
-  const cur=document.createElement('p');cur.className='wsum';cur.textContent='Levando: '+WEAP[S.prim].name+' · '+MELEE[S.mel].name+' · '+THROW[S.thr].name;
+  const cur=document.createElement('p');cur.className='wsum';const pr=owns(me,S.prim)?S.prim:'pistol';cur.textContent=(shop?'Dinheiro: $ '+me.money+' · ':'')+'Levando: '+WEAP[pr].name+' · '+MELEE[S.mel].name+' · '+THROW[S.thr].name;
   box_.append(tabs,grid,cur);
 }
 function toMenu(){

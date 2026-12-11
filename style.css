@@ -182,3 +182,11 @@ body.zmode #mm:not(.big):not(.moved){top:calc(80px + env(safe-area-inset-top))}
 body.zoom #mm:not(.big),body.ovopen #mm{visibility:hidden}
 body.editing #mm{pointer-events:auto}
 body.bigmap #board,body.bigmap #feed,body.bigmap #round{visibility:hidden}
+
+/* v7: categorias e loja */
+.wtabs{flex-wrap:wrap}
+.wep .price{font-style:normal;font-weight:800;font-size:13px;color:#7dff8a;justify-self:start;background:rgba(0,0,0,.35);border-radius:6px;padding:0 6px}
+.wep .price.poor{color:#ff7a6a}.wep .price.own{color:var(--cy)}
+.wep.no{animation:shk .35s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#money{display:block;margin-top:4px;font-size:15px;font-weight:800;color:#7dff8a;text-shadow:0 1px 3px #000}
+.whd b{min-width:0;overflow-wrap:anywhere;line-height:1.1}.whd img{width:54px}
