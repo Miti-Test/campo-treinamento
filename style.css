@@ -251,3 +251,7 @@ body.reddot #reddot{display:block}
 #xGrid i:nth-child(113){outline:1px solid var(--cy)}
 @media(max-width:620px){.xedrow{grid-template-columns:minmax(0,1fr)}.xprev{max-width:200px}}
 #cross canvas,.xprev canvas{position:static!important;inset:auto!important;width:100%!important;height:100%!important;z-index:auto}
+/* v13: modo bomba */
+body.bmode #round{display:none!important}
+body.bombplant #objHud{background:rgba(120,10,10,.6);border:1px solid #ff6a5a}
+.ctl[data-id=action].bomb{border-color:#ff6a5a;color:#ffd0c8}
