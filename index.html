@@ -33,7 +33,7 @@
   <div id="cross"><canvas id="crossc"></canvas></div>
   <div id="msg"></div><div id="sub"></div>
   <div id="flashfx"></div><div id="hurt"></div><div id="infect"></div><div id="stunTxt">Atordoado! Sem tiros por alguns segundos</div><div id="round"></div><div id="objHud"></div><div id="prepTxt"></div>
-  <div id="angel">Modo anjo</div>
+  <div id="angel">Modo anjo</div><div id="radarTxt"></div>
   <div id="kcam"></div><div id="chatMenu"></div>
 </div>
 
@@ -48,6 +48,7 @@
 <div class="ctl" data-id="crouch"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M8 10h7l2 5h3v3h-5l-2-4-2 4H6z"/></svg><span>Agachar</span></div>
 <div class="ctl" data-id="prone"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="14" r="2.6"/><path d="M8 13h13v4H8z"/></svg><span>Deitar</span></div>
 <div class="ctl" data-id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M21 3v6h-6z" fill="currentColor" stroke="none"/></svg><span>Recarregar</span></div>
+<div class="ctl" data-id="streak" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.3 6.2 19.8l1.6-6.6L2.6 8.8l6.8-.5z"/></svg><span id="stkLbl">Radar</span></div>
 <div class="ctl" data-id="gswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></div>
 <div class="ctl" data-id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8h15l-4-4M21 16H6l4 4"/></svg><span>Arma</span></div>
 
@@ -59,6 +60,8 @@
   <div id="rot">Dica: gire o celular para deitado.</div>
   <label class="field">Seu nome <input id="pname" maxlength="14" autocomplete="off" spellcheck="false"></label>
   <div class="charsel"><span>Personagem</span><button class="arw" id="chPrev" aria-label="Personagem anterior">‹</button><b id="chName">Ninja</b><button class="arw" id="chNext" aria-label="Próximo personagem">›</button></div>
+  <div class="skinrow"><span>Cor da roupa</span><div class="xcols" id="tintSel"></div></div>
+  <div class="skinrow"><span>Cor da arma</span><div class="seg small" id="gskSel"></div></div>
   <div class="modes">
     <button class="mode" id="mBots"><b>Jogar contra bots</b><span>Mata-mata em equipe ou todos contra todos.</span></button>
     <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código de um amigo.</span></button>
@@ -68,7 +71,7 @@
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
     <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> principal, pistola, faca</div>
     <div><kbd>G</kbd> granada · <kbd>B</kbd> ou <kbd>4</kbd> trocar granada</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
-    <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
+    <div><kbd>C</kbd> agachar (correndo: deslizar) · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>Espaço</kbd> perto de uma borda: escalar · <kbd>K</kbd> usar recompensa</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
 </div></div>

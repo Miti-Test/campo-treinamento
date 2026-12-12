@@ -263,3 +263,12 @@ body.bombplant #objHud{background:rgba(120,10,10,.6);border:1px solid #ff6a5a}
 
 /* v15: câmera */
 #camBtn{pointer-events:auto}#camBtn svg{width:24px;height:24px}
+
+/* v16: recompensas, cores */
+.ctl[data-id=streak]{border-color:#ffd23a;color:#fff3b0;background:radial-gradient(circle,rgba(120,90,10,.7),rgba(30,20,0,.5));animation:stkp 1.2s infinite}
+@keyframes stkp{50%{box-shadow:0 0 18px 4px rgba(255,210,58,.6)}}
+#radarTxt{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(190px + env(safe-area-inset-top));font-size:12px;font-weight:800;color:#7dff8a;text-shadow:0 1px 3px #000}
+.skinrow{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px;flex-wrap:wrap}.skinrow>span{min-width:6.5em;color:#cfe3e6}
+.skinrow .xcols button{width:30px;height:30px}
+.seg.small button{min-height:34px;font-size:13px;padding:0 10px}
+@media(max-height:460px){.skinrow{margin:0 0 6px}.skinrow .xcols button{width:26px;height:26px}.seg.small button{min-height:30px}}
