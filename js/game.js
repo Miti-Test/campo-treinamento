@@ -24,6 +24,9 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 let S={main:'rifle',sec:'pistol',ztype:'normal',mmRot:false,autoFull:true,sens:1,size:1,alpha:.8,invert:false,quality:'alta',sound:true,prim:'rifle',mel:'sword',thr:'gren',name:'',char:'ninja',layout:copy(DEF_LAYOUT),hud:{},cfg:copy(DEF_CFG)};
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S=Object.assign(S,o);S.layout=Object.assign(copy(DEF_LAYOUT),o.layout||{});S.cfg=Object.assign(copy(DEF_CFG),o.cfg||{});S.hud=o.hud||{}}}catch(e){}
 if(!S.name)S.name='Jogador'+Math.floor(rnd(10,99));
+const XPX0='0'.repeat(225).split('');for(let i=4;i<11;i++){if(i<6||i>8){XPX0[7*15+i]='1';XPX0[i*15+7]='1'}}
+const XDEF={style:'cruz',color:'#ffffff',size:9,thick:2,gap:6,outline:true,dot:false,dyn:true,alpha:1,red:true,px:XPX0.join('')};
+S.cross=Object.assign({},XDEF,S.cross||{});if(typeof S.cross.px!=='string'||S.cross.px.length!==225)S.cross.px=XDEF.px;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const ctlEls=[...document.querySelectorAll('.ctl')];
 const hmEls=[...document.querySelectorAll('.hm')];
@@ -841,7 +844,8 @@ function ensureGun(h,k){
   if(h.guns[k])return h.guns[k];const W_=WEAP[k];
   const g=new T.Group();g.position.set(0,-.5,-.05);g.quaternion.copy(GUN_Q);g.visible=false;h.arm.add(g);
   const tip=new T.Object3D();tip.position.set(-W_.len*.8,.05,0);g.add(tip);h.guns[k]=g;h.tips[k]=tip;
-  prop(GUNS+W_.model+'.gltf',0,0,0,{parent:g,raw:true,keep:true,w:W_.len,onload:(m,_g,src,sc)=>{tip.position.set(src.bb.min.x*sc,(src.bb.max.y*.35)*sc,0)}});
+  prop(GUNS+W_.model+'.gltf',0,0,0,{parent:g,raw:true,keep:true,w:W_.len,onload:(m,_g,src,sc)=>{tip.position.set(src.bb.min.x*sc,(src.bb.max.y*.35)*sc,0);
+    if(W_.cat==='fuzil'){const rd=new T.Group();const bx=new T.Mesh(boxGeo(.13,.075,.07),M(0x22262d,{metalness:.6}));const gl=new T.Mesh(boxGeo(.015,.05,.05),Basic(0xff3030));gl.position.x=-.07;rd.add(bx,gl);rd.position.set((src.bb.min.x*.45+src.bb.max.x*.55)*sc,src.bb.max.y*sc+.03,0);g.add(rd)}}});
   return g;
 }
 function ensureMelee(h,k){
@@ -1073,7 +1077,7 @@ function hitParts(f){
 }
 const camDir=new T.Vector3(),camPos=new T.Vector3(),pivot=new T.Vector3(),tipW=new T.Vector3();
 function fighterAim(f,out){const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),cp=Math.cos(f.pitch);return out.set(-sy*cp,Math.sin(f.pitch),-cy*cp)}
-function spreadMul(f){let m=1;if(!f.ground)m=1.8;else if(f.moveAmt<.12)m=.45;m*=STANCE_SPR[f.stance||0];if(f.zoom&&WEAP[f.prim].ads)m*=.5;return m}
+function spreadMul(f){let m=.45+1.75*Math.min(1,f.moveAmt||0);if(f.flying)m=2.6;else if(!f.ground)m=3;m*=STANCE_SPR[f.stance||0];if(f.zoom&&WEAP[f.prim].ads)m*=.5;return m}
 function shoot(f,origin,dir,minT){
   const W_=WEAP[f.prim];f.mag--;f.fireCd=W_.rate;f.protect=0;
   const loud=f.kind==='local'?1:clamp(1-f.pos.distanceTo(me.pos)/45,0,.6);if(loud>0)sfx[W_.snd](loud);
@@ -1086,7 +1090,7 @@ function shoot(f,origin,dir,minT){
     if(mode==='mp'&&f.kind!=='remote')netSend({t:'proj',id:f.id,k:f.prim,p:v3(tipW),v:v3(v)});
     return;
   }
-  const ends=[];let spread=W_.spread*spreadMul(f);if(W_.scope&&f.zoom)spread=W_.zoomSpread;if(f.kind==='bot')spread+=f.bot.err;
+  const ends=[];let spread=W_.spread*spreadMul(f);if(W_.scope&&f.zoom)spread=W_.zoomSpread*(f.ground&&!f.flying?1+Math.min(1,f.moveAmt||0)*30:45);if(f.kind==='bot')spread+=f.bot.err;
   const hitsBy=new Map();
   for(let i=0;i<W_.pellets;i++){
     const d=dir.clone().add(new T.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(spread)).normalize();
@@ -1925,7 +1929,7 @@ function visuals(dt,t){
   else trail.material.opacity=0;
   // câmera
   const ads=me.zoom&&WEAP[me.prim].ads,scope=me.zoom&&WEAP[me.prim].scope;
-  const wantFov=scope?(me.zLv===2?11:28):ads?48:66;fov+=(wantFov-fov)*Math.min(1,dt*14);if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
+  const wantFov=scope?(me.zLv===2?11:28):ads?(WEAP[me.prim].cat==='fuzil'?44:48):66;fov+=(wantFov-fov)*Math.min(1,dt*14);if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
   document.body.classList.toggle('zoom',scope&&fov<40);
   if(mode){
     const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),cp=Math.cos(me.pitch);
@@ -1957,7 +1961,8 @@ function visuals(dt,t){
   if(mode&&me.alive){for(const e of enemies){if(!e.dead){const k=raySphere(camPos,camDir,hitCenter(e,tmpC),e.D.hitR*1.12);if(k>1.5&&k<70){tgt=true;break}}}
     if(!tgt)for(const f of fighters){if(!enemyOf(me,f)||!f.alive)continue;const k=raySphere(camPos,camDir,_c.set(f.pos.x,f.pos.y+1.1,f.pos.z),.7);if(k>1&&k<100&&k<rayWorld(camPos,camDir,k+.1)+.5){tgt=true;break}}}
   const c=$('cross');c.classList.toggle('tgt',tgt);if(!press.fire)c.classList.remove('fire');
-  const sm=spreadMul(me)*(WEAP[me.prim].spread/.013);const cs=Math.round(clamp(22+sm*16,24,78));if(cs!==cache.cs){cache.cs=cs;c.style.width=c.style.height=cs+'px'}
+  {const sm=spreadMul(me)*(WEAP[me.prim].spread/.013),ex=S.cross.dyn?Math.round(clamp((sm-.45)*7,0,28)+(c.classList.contains('fire')?3:0)):0,k=ex+'|'+tgt;if(k!==cache.xk){cache.xk=k;drawCross($('crossc'),S.cross,ex,tgt,1)}}
+  document.body.classList.toggle('reddot',!!(mode&&me.alive&&me.zoom&&me.cur==='prim'&&WEAP[me.prim].cat==='fuzil'&&WEAP[me.prim].ads));
   for(const tr of tracers)if(tr.life>0){tr.life-=dt;tr.m.material.opacity=Math.max(0,tr.life/tr.max);if(tr.life<=0)tr.m.visible=false}
   for(const q of parts)if(q.life>0){q.life-=dt;q.v.y-=14*dt;q.m.position.addScaledVector(q.v,dt);if(q.life<=0)q.m.visible=false}
   for(const b of booms)if(b.life>0){b.life-=dt;const k=1-b.life/.45;b.m.scale.setScalar(.5+k*5.5);b.m.material.opacity=Math.max(0,1-k);if(b.life<=0)b.m.visible=false}
@@ -1967,6 +1972,25 @@ function visuals(dt,t){
   hurtFx=Math.max(0,hurtFx-dt*2.2);flashFx=Math.max(0,flashFx-dt);hitT=Math.max(0,hitT-dt);headT=Math.max(0,headT-dt);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(subT>0){subT-=dt;if(subT<=0)$('sub').textContent=''}
+}
+
+/* =================== mira personalizável =================== */
+function drawCross(cv,c,extra,tgt,scale){
+  const dpr=Math.min(devicePixelRatio||1,2),css=cv.clientWidth||120;if(cv.width!==Math.round(css*dpr)){cv.width=cv.height=Math.round(css*dpr)}
+  const x=cv.getContext('2d'),W=cv.width;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,W);
+  const k=dpr*(scale||1);x.setTransform(k,0,0,k,W/2,W/2);x.globalAlpha=clamp(+c.alpha||1,.1,1);
+  const col=tgt&&c.red?'#ff4d4d':c.color,t=clamp(+c.thick,1,8),L=clamp(+c.size,1,40),g=clamp(+c.gap,0,40)+(extra||0),o=c.outline;
+  const rect=(x0,y0,w,h)=>{if(o){x.fillStyle='rgba(0,0,0,.85)';x.fillRect(x0-1,y0-1,w+2,h+2)}x.fillStyle=col;x.fillRect(x0,y0,w,h)};
+  const ring=r=>{x.beginPath();x.arc(0,0,r,0,Math.PI*2);if(o){x.strokeStyle='rgba(0,0,0,.85)';x.lineWidth=t+2;x.stroke()}x.strokeStyle=col;x.lineWidth=t;x.stroke()};
+  const st=c.style;
+  if(st==='cruz'||st==='cruzcirc'||st==='T'){
+    if(st!=='T')rect(-t/2,-g-L,t,L);rect(-t/2,g,t,L);rect(-g-L,-t/2,L,t);rect(g,-t/2,L,t);
+    if(st==='cruzcirc')ring(g+L+t*1.5);
+  }else if(st==='circulo')ring(Math.max(2,g+L/2));
+  else if(st==='ponto')rect(-t,-t,t*2,t*2);
+  else if(st==='custom'){const cell=clamp(Math.round(L/4),1,5),sp=extra?Math.round(extra/3):0;
+    for(let i=0;i<225;i++){if(c.px[i]!=='1')continue;const gx=i%15-7,gy=Math.floor(i/15)-7;const ox=Math.sign(gx)*sp,oy=Math.sign(gy)*sp;rect((gx-.5)*cell+ox,(gy-.5)*cell+oy,cell,cell)}}
+  if(c.dot&&st!=='ponto')rect(-t/2,-t/2,t,t);
 }
 
 /* =================== HUD =================== */
@@ -2075,7 +2099,7 @@ const CHATS=['Vem comigo!','Cuidado!','Boa!','Preciso de ajuda!','Vou pela esque
 function chatSay(i,f){const m=CHATS[i];if(!m)return;const who=f===me?'Você':f.name;const el=document.createElement('div');el.className='chatln'+(teamMode()&&f.team>=0?(f.team?' tB':' tR'):'');el.textContent=who+': '+m;const fd=$('feed');fd.prepend(el);while(fd.children.length>5)fd.lastChild.remove();setTimeout(()=>el.remove(),4500);
   if(f!==me){f.chatT=3;f.chatMsg=m}sfx.pin()}
 function openChat(open){$('chatMenu').classList.toggle('show',open)}
-const OVS=['menu','setup','mp','load','cfg','end','lobby'];
+const OVS=['menu','setup','mp','load','cfg','end','lobby','xed'];
 function show(id){for(const o of OVS)$(o).classList.toggle('show',o===id);document.body.classList.toggle('inmenu',!mode||id==='menu');document.body.classList.add('ovopen')}
 function hideAll(){for(const o of OVS)$(o).classList.remove('show');document.body.classList.toggle('inmenu',!mode);document.body.classList.remove('ovopen')}
 const overlayOpen=()=>OVS.some(o=>$(o).classList.contains('show'));
@@ -2334,6 +2358,35 @@ $('cfgReset').addEventListener('click',()=>{Object.assign(S,{sens:1,size:1,alpha
 $('cfgEdit').addEventListener('click',()=>{editing=true;document.body.classList.add('editing');$('cfg').classList.remove('show');document.body.classList.remove('ovopen')});
 $('editDone').addEventListener('click',()=>{editing=false;document.body.classList.remove('editing');save();applyLayout();show('cfg')});
 $('editReset').addEventListener('click',()=>{S.layout=copy(DEF_LAYOUT);S.hud={};applyLayout()});
+// editor da mira
+const XCOLS=['#ffffff','#39e6ff','#7dff6b','#ffe14a','#ffbf3c','#ff4d4d','#ff5ad1','#b18cff','#000000'];
+function xPreview(){const cv=$('xprev');drawCross(cv,S.cross,0,false,2.2);cache.xk=''}
+function syncX(){
+  const c=S.cross;for(const b of $('xStyle').children)b.classList.toggle('sel',b.dataset.v===c.style);
+  for(const b of $('xCols').querySelectorAll('button'))b.classList.toggle('sel',b.dataset.c===c.color);$('xColor').value=/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#ffffff';
+  for(const [id,k] of [['xSize','size'],['xThick','thick'],['xGap','gap'],['xAlpha','alpha']]){$(id).value=c[k];$(id+'O').textContent=k==='alpha'?Math.round(c[k]*100)+'%':c[k]}
+  for(const [id,k] of [['xOutline','outline'],['xDot','dot'],['xDyn','dyn'],['xRed','red']])$(id).checked=!!c[k];
+  $('xGridW').style.display=c.style==='custom'?'':'none';
+  const cells=$('xGrid').children;for(let i=0;i<225;i++)cells[i].classList.toggle('on',c.px[i]==='1');
+  xPreview();
+}
+function openX(){show('xed');syncX()}
+{const gr=$('xGrid');for(let i=0;i<225;i++){const b=document.createElement('i');b.dataset.i=i;gr.append(b)}
+  let paint=null;const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.parentNode===gr?+el.dataset.i:-1};
+  const setPx=(i,v)=>{if(i<0)return;const a=S.cross.px.split('');a[i]=v;S.cross.px=a.join('');gr.children[i].classList.toggle('on',v==='1');xPreview()};
+  gr.addEventListener('pointerdown',e=>{e.preventDefault();const i=at(e);if(i<0)return;paint=S.cross.px[i]==='1'?'0':'1';setPx(i,paint);try{gr.setPointerCapture(e.pointerId)}catch(_){}});
+  gr.addEventListener('pointermove',e=>{if(paint)setPx(at(e),paint)});
+  const up=()=>{if(paint){paint=null;save()}};gr.addEventListener('pointerup',up);gr.addEventListener('pointercancel',up);
+  const cb=$('xCols');for(const c of XCOLS){const b=document.createElement('button');b.type='button';b.dataset.c=c;b.style.background=c;b.setAttribute('aria-label','Cor '+c);b.addEventListener('click',()=>{S.cross.color=c;save();syncX()});cb.append(b)}
+  $('xColor').addEventListener('input',e=>{S.cross.color=e.target.value;save();syncX()});
+  $('xStyle').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cross.style=b.dataset.v;save();syncX()});
+  for(const [id,k] of [['xSize','size'],['xThick','thick'],['xGap','gap'],['xAlpha','alpha']])$(id).addEventListener('input',e=>{S.cross[k]=+e.target.value;save();syncX()});
+  for(const [id,k] of [['xOutline','outline'],['xDot','dot'],['xDyn','dyn'],['xRed','red']])$(id).addEventListener('change',e=>{S.cross[k]=e.target.checked;save();syncX()});
+  $('xClear').addEventListener('click',()=>{S.cross.px='0'.repeat(225);save();syncX()});
+  $('xReset').addEventListener('click',()=>{S.cross=Object.assign({},XDEF);save();syncX()});
+  $('xBack').addEventListener('click',()=>{cache.xk='';show('cfg')});
+  $('cfgCross').addEventListener('click',openX);
+}
 function syncCfg(){
   $('sSens').value=S.sens;$('sSize').value=S.size;$('sAlpha').value=S.alpha;$('sInv').checked=S.invert;$('sSnd').checked=S.sound;$('sQ').value=S.quality;$('sMap').value=S.mmRot?'girar':'norte';$('sFull').checked=S.autoFull!==false;
   $('oSens').textContent=(+S.sens).toFixed(2);$('oSize2').textContent=Math.round(S.size*100)+'%';$('oAlpha').textContent=Math.round(S.alpha*100)+'%';

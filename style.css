@@ -230,3 +230,24 @@ body.editing #slots{pointer-events:none}
 #flashfx{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .whint{margin:0 0 6px!important;font-size:13px;color:var(--cy)!important}
 .wsvg{display:block;width:54px;height:34px;color:#8fa3b3;flex:none}.wsvg svg{width:100%;height:100%}
+
+/* v12: mira personalizável e red dot */
+#cross{width:120px!important;height:120px!important;transition:none}
+#cross canvas{width:100%;height:100%;display:block}
+#cross.hit::after{inset:47px}
+body.reddot #cross{display:none}
+#reddot{position:absolute;left:50%;top:50%;width:min(30vh,30vw);height:min(30vh,30vw);transform:translate(-50%,-50%);display:none;border-radius:50%;border:min(2.4vh,2.4vw) solid rgba(20,24,28,.92);box-shadow:0 0 0 2px rgba(255,255,255,.15),inset 0 0 18px rgba(0,0,0,.5);background:radial-gradient(circle,rgba(120,200,255,.06),rgba(120,200,255,.14))}
+#reddot i{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 6px 2px rgba(255,40,40,.8)}
+body.reddot #reddot{display:block}
+.xedrow{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:14px;align-items:start}
+.xprev{background:linear-gradient(160deg,#5a7f8a,#2a3a3e 60%,#c9b98f);border-radius:12px;aspect-ratio:1;display:grid;place-items:center;border:2px solid rgba(255,255,255,.15)}
+.xprev canvas{width:100%;height:100%;display:block}
+.xcols{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.xcols button{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.xcols button.sel{border-color:var(--amb);box-shadow:0 0 0 2px #000}
+.xcols input{width:44px;height:36px;border:0;background:none;padding:0}
+#xGrid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:1px;width:min(100%,300px);aspect-ratio:1;background:rgba(255,255,255,.12);border-radius:6px;padding:2px;touch-action:none;margin-bottom:8px}
+#xGrid i{background:#0a1518;border-radius:2px}#xGrid i.on{background:var(--amb)}
+#xGrid i:nth-child(113){outline:1px solid var(--cy)}
+@media(max-width:620px){.xedrow{grid-template-columns:minmax(0,1fr)}.xprev{max-width:200px}}
+#cross canvas,.xprev canvas{position:static!important;inset:auto!important;width:100%!important;height:100%!important;z-index:auto}
