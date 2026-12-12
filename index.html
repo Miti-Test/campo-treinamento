@@ -26,11 +26,11 @@
   <div id="tc" class="hm" data-hid="tc"><b id="t1">Onda 1</b><span id="t2">00:00</span><span id="t3">0 abates</span></div>
   <div id="board" class="hm" data-hid="board"></div>
   <div id="mm" class="hm" data-hid="mm"><canvas id="mmc"></canvas></div>
-  <div id="tr" class="hm" data-hid="tr"><span id="wname">Metralhadora</span><b id="ammo">30</b><span id="res"> / 60</span><span id="money"></span></div>
+  <div id="tr" class="hm" data-hid="tr"><span id="wname">Metralhadora</span><b id="ammo">30</b><span id="res"> / 60</span><span id="money"></span><div id="slots"></div></div>
   <div id="scope"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="msg"></div><div id="sub"></div>
-  <div id="hurt"></div><div id="infect"></div><div id="stunTxt">Atordoado! Sem tiros por alguns segundos</div><div id="round"></div><div id="objHud"></div><div id="prepTxt"></div>
+  <div id="flashfx"></div><div id="hurt"></div><div id="infect"></div><div id="stunTxt">Atordoado! Sem tiros por alguns segundos</div><div id="round"></div><div id="objHud"></div><div id="prepTxt"></div>
   <div id="angel">Modo anjo</div>
   <div id="kcam"></div><div id="chatMenu"></div>
 </div>
@@ -46,6 +46,7 @@
 <div class="ctl" data-id="crouch"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="3"/><path d="M8 10h7l2 5h3v3h-5l-2-4-2 4H6z"/></svg><span>Agachar</span></div>
 <div class="ctl" data-id="prone"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="14" r="2.6"/><path d="M8 13h13v4H8z"/></svg><span>Deitar</span></div>
 <div class="ctl" data-id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M21 3v6h-6z" fill="currentColor" stroke="none"/></svg><span>Recarregar</span></div>
+<div class="ctl" data-id="gswap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></div>
 <div class="ctl" data-id="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 8h15l-4-4M21 16H6l4 4"/></svg><span>Arma</span></div>
 
 <div id="editbar">Arraste os botões e o placar <button class="btn g" id="editReset">Restaurar</button><button class="btn" id="editDone">Concluir</button></div>
@@ -63,8 +64,8 @@
   </div>
   <div class="keys" id="keyhelp">
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
-    <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma</div>
-    <div><kbd>G</kbd> granada (zumbi: pedra)</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
+    <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> principal, pistola, faca</div>
+    <div><kbd>G</kbd> granada · <kbd>B</kbd> ou <kbd>4</kbd> trocar granada</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
     <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
