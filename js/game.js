@@ -18,7 +18,7 @@ const BASE={streak:58,gswap:44,stick:150,fire:96,scope:62,jump:70,skill:64,grena
 const MODEN={bomba:'Plante a bomba',tdm:'Mata-mata em equipe',dm:'Todos contra todos',zombi:'Zumbis 3×3',ctf:'Capturar a bandeira',dom:'Domínio',rei:'Caça ao rei',infec:'Infecção',coop:'Sobrevivência'};
 const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 5 rodadas vencem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','bomba','zombi','ctf','dom','rei','infec','coop'];
-const MAPS=['praia','predio','navio','neve','shopping','lua','represa','custom'],BIGMAP={navio:1,neve:1,shopping:1,lua:1,represa:1};
+const MAPS=['praia','predio','navio','neve','shopping','lua','represa','fazenda','metro','castelo','custom'],BIGMAP={navio:1,neve:1,shopping:1,lua:1,represa:1,fazenda:1,metro:1,castelo:1};
 const DEF_CFG={diff:'medio',side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
 const copy=o=>JSON.parse(JSON.stringify(o));
 let S={custom:null,tint:'',gskin:'',music:true,voice:true,assist:false,fpv:false,main:'rifle',sec:'pistol',ztype:'normal',mmRot:false,autoFull:true,sens:1,size:1,alpha:.8,invert:false,quality:'alta',sound:true,prim:'rifle',mel:'sword',thr:'gren',name:'',char:'ninja',layout:copy(DEF_LAYOUT),hud:{},cfg:copy(DEF_CFG)};
@@ -901,6 +901,153 @@ function buildDam(){
   buildNav();
 }
 
+/* ----- fazenda (mapa grande) ----- */
+function buildFarm(){
+  clearWorld();mapName='fazenda';BOUNDS={x:46,z:32};amb.intensity=.3;hemi.intensity=1.1;
+  scene.background=new T.Color(0xa9dcf2);scene.fog=new T.Fog(0xa9dcf2,70,190);
+  const grass=M(0x7fae4e,{roughness:1}),dirt=M(0x9a7a50,{roughness:1}),red=M(0xb5322a,{roughness:.85}),white=M(0xf0ece2,{roughness:.8}),wood=M(0x8a5a32,{roughness:.85}),
+    hay=M(0xe0c060,{roughness:1}),metal=M(0xb8bcc0,{metalness:.5,roughness:.4}),corn=M(0x8fb03a,{roughness:1}),cornT=M(0xd9c24a,{roughness:1}),roofM=M(0x6a3a2a,{roughness:.9}),
+    water=M(0x3a8fb0,{roughness:.15,transparent:true,opacity:.85});
+  box(0,-1,0,96,1,68,grass);{const o=new T.Mesh(new T.PlaneGeometry(500,500),grass);o.rotation.x=-Math.PI/2;o.position.y=-.05;world.add(o)}
+  {const r=new T.Mesh(new T.PlaneGeometry(92,4),dirt);r.rotation.x=-Math.PI/2;r.position.set(0,.02,0);world.add(r)}
+  // cerca da borda
+  for(const sd of [-1,1]){box(0,0,sd*32.3,93,1.4,.4,wood);box(sd*46.3,0,0,.4,1.4,65,wood);box(0,0,sd*32.6,93,4,.2,null,{nomesh:true});box(sd*46.6,0,0,.2,4,65,null,{nomesh:true})}
+  for(let i=0;i<14;i++)pine(-44+i*6.8,35.5,rnd(6,8));for(let i=0;i<14;i++)pine(-44+i*6.8,-35.5,rnd(6,8));
+  // celeiro vermelho (local A, nordeste) com mezanino
+  wallX(16,32,-28,0,6,.4,red,[]);wallX(16,32,-14,0,6,.4,red,[[22,26,4.5]]);wallZ(-28,-14,16,0,6,.4,red,[[-24,-18,4.5]]);wallZ(-28,-14,32,0,6,.4,red,[[-22,-19.5]]);
+  for(const [a,b] of [[16,16.4],[31.6,32]])box((a+b)/2,6,-21,.4,1.6,14,red,{nocol:true});
+  slab(16,32,-28,-14,6.3,.3,roofM);{for(const sd of [-1,1]){const r=new T.Mesh(boxGeo(16.6,.25,8.2),roofM);r.position.set(24,7.6,-21+sd*3.6);r.rotation.x=sd*.42;world.add(r)}}
+  slab(27,32,-27.6,-14.4,3.3,.3,wood);
+  steps(22,-27,'x',1,0,0,10,.3,.5,1.6,wood);
+  for(const [x,z,h] of [[19,-25,1.1],[19,-23.8,1.1],[19,-25,2.2],[21,-17,1.1],[22.2,-17,1.1],[29,-24,1.1],[29,-18,1.1],[24,-24,1.1]])box(x,h===2.2?1.1:0,z,1.2,1.1,1.2,hay);
+  box(24,0,-21,3,1.2,1.4,wood);
+  // silos e pátio dos grãos (local B, sudeste)
+  for(const [x,z] of [[20,26],[27,27],[31,17]]){cylCol(x,0,z,2.2,9,metal,18);const c=new T.Mesh(new T.ConeGeometry(2.4,1.6,18),metal);c.position.set(x,9.8,z);world.add(c)}
+  for(const [x,z] of [[18,16],[24,15]])box(x,0,z,3,1,1,wood);box(23,0,22,1.2,1.1,4,hay);box(28,0,21,2.2,1.6,1.6,M(0x3a5a8a));
+  wallX(15,34,12,0,1.1,.25,wood,[[18,21],[26,29]]);wallZ(12,30,15,0,1.1,.25,wood,[[17,20],[23,26]]);
+  // casa da fazenda (defesa, leste)
+  wallX(36,44,-6,0,3.4,.3,white,[[38,40]]);wallX(36,44,6,0,3.4,.3,white,[[38,40]]);wallZ(-6,6,36,0,3.4,.3,white,[[-1.5,1.5]]);
+  box(40,3.4,0,8.8,.3,12.8,roofM);{const r=new T.Mesh(new T.ConeGeometry(7.2,2.4,4),roofM);r.rotation.y=Math.PI/4;r.scale.set(.85,1,1.25);r.position.set(40,4.9,0);world.add(r)}
+  box(42,0,-3,2,1,1,wood);box(42,0,3,1,1,2,wood);
+  // milharal no meio (corredores entre as fileiras)
+  for(let z=-10;z<=10;z+=2.2){for(let x=-12;x<10;x+=7.5){const len=rnd(4.5,6);box(x+len/2,0,z,len,2.2,.5,corn,{edges:false});const t=new T.Mesh(boxGeo(len,.25,.6),cornT);t.position.set(x+len/2,2.3,z);world.add(t)}}
+  // açude com deque (noroeste)
+  WATER=[{x1:-24,x2:-10,z1:-28,z2:-18}];{const w=new T.Mesh(new T.PlaneGeometry(14,10),water);w.rotation.x=-Math.PI/2;w.position.set(-17,.08,-23);world.add(w)}
+  box(-17,0,-18,3,.3,4,wood);
+  // moinho de vento
+  cylCol(-32,0,-20,1.6,8,white,10);const blades=new T.Group();blades.position.set(-32,8,-18.2);world.add(blades);for(let i=0;i<4;i++){const b=new T.Mesh(boxGeo(.5,5,.08),wood);b.position.y=2.5;const h=new T.Group();h.rotation.z=i*Math.PI/2;h.add(b);blades.add(h)}
+  (function spin(){if(blades.parent&&world.children.includes(blades)){blades.rotation.z+=.01;requestAnimationFrame(spin)}})();
+  // galinheiro e fardos (sudoeste)
+  wallX(-30,-22,14,0,2.4,.25,wood,[[-27,-25.5]]);wallX(-30,-22,20,0,2.4,.25,wood,[]);wallZ(14,20,-30,0,2.4,.25,wood,[]);wallZ(14,20,-22,0,2.4,.25,wood,[[16,18]]);box(-26,2.4,17,8.4,.2,6.4,roofM);
+  for(const [x,z] of [[-14,16],[-12,22],[-8,26],[-18,26],[4,20],[6,-20],[-4,-22],[2,26],[10,-26]]){cylCol(x,0,z,1,1.4,hay,12)}
+  // trator e caminhão
+  box(-6,0,-26,3,2,2,M(0x3a8a3a));cyl(-7,0,-25,1,.5,M(0x222),12);
+  addVehicle('jipe',-38,0,-14,Math.PI/2);
+  // bases
+  for(const [x,z] of [[-36,-4],[-36,4]])propBox(ENV+'SackTrench_Small.gltf',x,0,z,2.4,1.1,1,{ry:Math.PI/2});
+  for(const [x,z] of [[-40,-10],[-40,10],[34,-12],[34,12],[12,0],[-20,0]])propBox(ENV+'Crate.gltf',x,0,z,1.3,1.3,1.3);
+  for(const s_ of [-1,1]){const pad=new T.Mesh(new T.PlaneGeometry(8,20),Basic(TEAMC[s_<0?0:1],{transparent:true,opacity:.18,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(s_*40,.03,0);world.add(pad)}
+  TSPAWNS=[[[-42,-6],[-42,0],[-42,6],[-38,-8],[-38,8],[-40,-3],[-40,3]].map(([x,z])=>({x,y:0,z})),[[38,-2],[38,2],[42,-8.5],[42,8.5],[34,-8],[34,8],[44,0]].map(([x,z])=>({x,y:0,z}))];
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-17,-14],[-26,24],[0,-15],[0,15],[24,-21],[24,19],[-10,0],[8,0],[-30,-28],[30,-8],[12,28],[-36,22]].map(([x,z])=>({x,y:0,z})));
+  if(!G.inf)for(const [x,y,z] of [[-17,0,-14],[0,0,0],[24,0,-19],[22,0,18],[-26,0,10],[30,3.3,-21]])addPick(x,y,z,20);
+  buildNav();
+}
+
+/* ----- metrô (mapa grande, dois níveis) ----- */
+function buildMetro(){
+  clearWorld();mapName='metro';BOUNDS={x:44,z:26};amb.intensity=.45;hemi.intensity=.7;
+  scene.background=new T.Color(0x1c2228);scene.fog=new T.Fog(0x1c2228,40,110);
+  const tile=M(0x9aa0a6,{roughness:.8}),tile2=M(0x6c737a,{roughness:.85}),wallM=M(0xd8d2c0,{roughness:.9}),yel=M(0xf2c230,{roughness:.6}),dark=M(0x2b3038,{metalness:.4,roughness:.5}),
+    train=M(0xdfe4ea,{metalness:.4,roughness:.35}),stripe=M(0x2e86c1,{roughness:.5}),rail=M(0x7a7a7a,{metalness:.7,roughness:.3}),glass=M(0x8fd3ff,{transparent:true,opacity:.35,roughness:.1}),green=M(0x2e8b57,{roughness:.6});
+  const P=1.2,C=5.4,X=44,Z=26;
+  box(0,-1,0,X*2,1,Z*2,M(0x4a4038,{roughness:1}));
+  // plataformas
+  box(0,0,-9,X*2,P,10,tile);box(0,0,9,X*2,P,10,tile);for(const sd of [-1,1])box(0,P-.02,sd*4.3,X*2,.03,.4,yel,{nocol:true});
+  for(const z of [-2.2,-.8,.8,2.2])box(0,0,z,X*2,.12,.12,rail,{nocol:true});
+  // degraus do trilho para a plataforma
+  for(const x of [-36,-6,26])for(const sd of [-1,1])steps(x,sd*4,'z',-sd,0,P,3,-.3,.45,2.4,tile2);
+  // mezanino (nível de cima) nas laterais, com chão sólido por baixo
+  box(0,0,-20,X*2,C,12,tile2);box(0,0,20,X*2,C,12,tile2);
+  // escadas da plataforma para o mezanino
+  for(const [x,sd] of [[-26,-1],[14,-1],[-16,1],[24,1]]){steps(x,sd*7,'z',sd,P,P,14,.3,.5,2.6,tile2);box(x-1.4,P,sd*10,.15,4.4,7,yel,{nocol:true});box(x+1.4,P,sd*10,.15,4.4,7,yel,{nocol:true})}
+  // passarela sobre os trilhos
+  box(0,C-.3,0,8,.3,28,tile);for(const sd of [-1,1])box(sd*4,C,0,.15,1.1,28,glass);
+  // trens parados
+  const car=(x0,len)=>{const z1=-1.6,z2=1.6,doors=[[x0+2,x0+3.6],[x0+len/2-.8,x0+len/2+.8],[x0+len-3.6,x0+len-2]];
+    wallX(x0,x0+len,z1,0,3.2,.15,train,doors.map(d=>[d[0],d[1],2.4]));wallX(x0,x0+len,z2,0,3.2,.15,train,doors.map(d=>[d[0],d[1],2.4]));wallZ(z1,z2,x0,0,3.2,.15,train,[]);wallZ(z1,z2,x0+len,0,3.2,.15,train,[]);
+    box(x0+len/2,3.2,0,len,.25,3.4,train);for(const sd of [-1,1])box(x0+len/2,1.7,sd*1.66,len,.35,.04,stripe,{nocol:true});
+    for(let i=0;i<3;i++)box(x0+3+i*(len-6)/2,0,0,1.6,.5,.9,dark)};
+  car(-22,14);car(8,14);
+  // colunas
+  for(let x=-40;x<=40;x+=10)for(const sd of [-1,1])cylCol(x,P,sd*12.6,.55,C-P,wallM,12);
+  for(const [x,sd] of [[-36,-1],[-12,-1],[2,-1],[30,-1],[-34,1],[-4,1],[10,1],[36,1]]){box(x,P,sd*8.6,2.4,.5,.6,green);box(x,P+.5,sd*8.6,2.4,.12,.6,dark,{nocol:true})}
+  // mezanino norte: bancos e quiosques; sul: bilheteria (local B)
+  for(const x of [-34,-18,4,20,34])box(x,C,-21,2.6,1.2,1.4,dark);
+  for(const x of [-28,-10,28])box(x,C,-24,1,2.2,3,green);
+  box(30,C,22,6,2.4,2,wallM);box(30,C+2.4,22,6.4,.2,2.4,yel,{nocol:true});for(const x of [22,24,26])box(x,C,17,.3,1.1,1.6,rail);
+  for(const x of [-30,-22,-6,6,16])box(x,C,20,1.2,1.1,3,dark);
+  // paredes, teto e luzes
+  for(const sd of [-1,1]){box(0,0,sd*26.3,X*2+1,12,.6,wallM);box(sd*44.3,0,0,.6,12,Z*2,wallM)}
+  box(0,11.5,0,X*2,.4,Z*2,M(0x3a4048,{roughness:1}));
+  for(let x=-40;x<=40;x+=8){box(x,10.9,-9,4,.1,.4,Basic(0xfff3c4),{nocol:true});box(x,10.9,9,4,.1,.4,Basic(0xfff3c4),{nocol:true});box(x,10.9,-20,3,.1,.3,Basic(0xfff3c4),{nocol:true});box(x,10.9,20,3,.1,.3,Basic(0xfff3c4),{nocol:true})}
+  for(const sd of [-1,1]){const sg=new T.Mesh(boxGeo(6,1,.1),Basic(0x1e5aa8));sg.position.set(sd*30,8.5,-26);world.add(sg)}
+  for(const s_ of [-1,1]){const pad=new T.Mesh(new T.PlaneGeometry(8,10),Basic(TEAMC[s_<0?0:1],{transparent:true,opacity:.2,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(s_*39,C+.03,-20);world.add(pad);const p2=pad.clone();p2.position.z=20;world.add(p2)}
+  TSPAWNS=[[[-41,C,-20],[-41,C,20],[-38,C,-22],[-38,C,22],[-41,P,-9],[-41,P,9],[-38,C,-18]].map(([x,y,z])=>({x,y,z})),[[41,C,-20],[41,C,20],[38,C,-22],[38,C,22],[41,P,-9],[41,P,9],[38,C,18]].map(([x,y,z])=>({x,y,z}))];
+  SPAWNS=TSPAWNS[0].concat(TSPAWNS[1],[[-15,0,0],[15,0,0],[0,C,-20],[0,C,20],[-20,P,-9],[20,P,9],[0,P,-9],[0,P,9],[-30,0,0],[30,0,0]].map(([x,y,z])=>({x,y,z})));
+  if(!G.inf)for(const [x,y,z] of [[-30,0,0],[30,0,0],[0,C,-22],[0,C,22],[-10,P,-12],[10,P,12]])addPick(x,y,z,20);
+  buildNav();
+}
+
+/* ----- castelo (mapa grande) ----- */
+function buildCastle(){
+  clearWorld();mapName='castelo';BOUNDS={x:46,z:32};amb.intensity=.3;hemi.intensity=1;
+  scene.background=new T.Color(0x9fb8d0);scene.fog=new T.Fog(0x9fb8d0,60,180);
+  const grass=M(0x6f9a4e,{roughness:1}),stone=M(0x9a958c,{roughness:.95}),stone2=M(0x7d786f,{roughness:.95}),wood=M(0x7a4e2e,{roughness:.85}),roofM=M(0x3a4a6a,{roughness:.8}),
+    path=M(0xb3a27a,{roughness:1}),water=M(0x3a7fa0,{roughness:.15,transparent:true,opacity:.85}),banner1=Basic(TEAMC[0]),banner2=Basic(TEAMC[1]);
+  box(0,-1,0,96,1,68,grass);{const o=new T.Mesh(new T.PlaneGeometry(500,500),grass);o.rotation.x=-Math.PI/2;o.position.y=-.05;world.add(o)}
+  for(const sd of [-1,1]){box(0,0,sd*32.4,93,5,.8,stone2);box(sd*46.4,0,0,.8,5,65,stone2)}
+  for(let i=0;i<20;i++){pine(-44+i*4.6,34.5,rnd(6,9));pine(-44+i*4.6,-34.5,rnd(6,9))}
+  // fosso em volta do castelo (água rasa, deixa lento)
+  const MX=24,MZ=20;WATER=[{x1:-MX,x2:MX,z1:-MZ,z2:-MZ+3.6},{x1:-MX,x2:MX,z1:MZ-3.6,z2:MZ},{x1:-MX,x2:-MX+3.6,z1:-MZ,z2:MZ},{x1:MX-3.6,x2:MX,z1:-MZ,z2:MZ}];
+  for(const r of WATER){const w=new T.Mesh(new T.PlaneGeometry(r.x2-r.x1,r.z2-r.z1),water);w.rotation.x=-Math.PI/2;w.position.set((r.x1+r.x2)/2,.06,(r.z1+r.z2)/2);world.add(w)}
+  // muralhas com caminho em cima (y=5)
+  const W1=19.6,Z1=15.6,H=5;
+  wallX(-W1,W1,-Z1,0,H,1.2,stone,[[-8.5,-6,2.6]]);wallX(-W1,W1,Z1,0,H,1.2,stone,[[5,9,3.2]]);wallZ(-Z1,Z1,-W1,0,H,1.2,stone,[[-2,2,3.6]]);wallZ(-Z1,Z1,W1,0,H,1.2,stone,[[-2,2,3.6]]);
+  for(const [x1,x2,z] of [[-W1,W1,-Z1],[-W1,W1,Z1]])for(let x=x1+.6;x<x2;x+=1.6)box(x,H,z+(z<0?-.4:.4),.7,.8,.4,stone,{nocol:true});
+  for(const [z1,z2,x] of [[-Z1,Z1,-W1],[-Z1,Z1,W1]])for(let z=z1+.6;z<z2;z+=1.6)box(x+(x<0?-.4:.4),H,z,.4,.8,.7,stone,{nocol:true});
+  for(const sd of [-1,1]){box(0,H,sd*(Z1+.9),2*W1+2.4,1.1,.3,stone);box(sd*(W1+.9),H,0,.3,1.1,2*Z1+2.4,stone)}
+  // torres nos cantos
+  for(const [x,z] of [[-W1,-Z1],[W1,-Z1],[-W1,Z1],[W1,Z1]]){box(x,0,z,4,7,4,stone2);const r=new T.Mesh(new T.ConeGeometry(3,3,4),roofM);r.rotation.y=Math.PI/4;r.position.set(x,8.5,z);world.add(r)}
+  // escadas para subir na muralha (por dentro)
+  steps(-W1+2,-Z1+1.4,'x',1,0,0,16,.3,.5,1.6,stone2);steps(W1-2,Z1-1.4,'x',-1,0,0,16,.3,.5,1.6,stone2);
+  steps(W1-1.4,-Z1+2,'z',1,0,0,16,.3,.5,1.6,stone2);steps(-W1+1.4,Z1-2,'z',-1,0,0,16,.3,.5,1.6,stone2);
+  // pontes sobre o fosso
+  for(const [x,z,w,d] of [[-MX+1.8,0,4.4,5],[MX-1.8,0,4.4,5],[-7.2,-MZ+1.8,4,4.4],[7,MZ-1.8,5,4.4]]){box(x,0,z,w,.25,d,wood)}
+  // torre do meio (3 andares)
+  const KX=5,KZ=5;wallX(-KX,KX,-KZ,0,12,.6,stone2,[[-1.2,1.2,3]]);wallX(-KX,KX,KZ,0,12,.6,stone2,[[-1.2,1.2,3]]);wallZ(-KZ,KZ,-KX,0,12,.6,stone2,[[-1.2,1.2,3]]);wallZ(-KZ,KZ,KX,0,12,.6,stone2,[]);
+  slab(-KX,KX,-KZ,KZ,4,.3,wood,[{x1:2,x2:4.7,z1:-4.7,z2:2}]);steps(3.35,1.6,'z',-1,0,0,13,.3,.5,2.3,stone2);
+  for(const [x,z] of [[-3,-3],[-3,3]])box(x,4,z,1.6,1,1.2,wood);box(0,0,0,2,1.1,1.2,wood);box(-3.5,0,-3.5,1,2,1,wood);
+  for(const [x,z] of [[0,-5.3],[0,5.3],[-5.3,0]]){const w=new T.Mesh(boxGeo(1,1.4,.1),Basic(0x1a1a20));w.position.set(x,6,z);if(Math.abs(x)>1)w.rotation.y=Math.PI/2;world.add(w)}
+  {const r=new T.Mesh(new T.ConeGeometry(7.4,4,4),roofM);r.rotation.y=Math.PI/4;r.position.set(0,14,0);world.add(r)}
+  // pátio: poço, barracas, arsenal (local B no nordeste)
+  cylCol(-11,0,8,1.2,1,stone,14);
+  for(const [x,z,c] of [[-12,-9,0xc0392b],[-6,10,0x2e86c1],[8,10,0x27ae60]]){box(x,0,z,3,1,1.4,wood);const t=new T.Mesh(new T.ConeGeometry(2.2,1.2,4),M(c));t.rotation.y=Math.PI/4;t.position.set(x,2.6,z);world.add(t);for(const sd of [-1,1])box(x+sd*1.3,0,z,.15,2.1,.15,wood,{nocol:true})}
+  wallX(10,17.8,-8,0,3.2,.3,stone2,[[12.5,14.5]]);wallZ(-14.4,-8,10,0,3.2,.3,stone2,[[-12,-10]]);box(14,3.2,-11.2,8.2,.25,6.8,roofM);
+  for(const [x,z] of [[16,-13],[12,-13.4]])box(x,0,z,1.6,1.4,.8,wood);box(16.6,0,-9.6,.8,1.8,1.4,wood);
+  // bandeiras
+  for(const [x,z,m] of [[-W1-.7,-6,banner1],[-W1-.7,6,banner1],[W1+.7,-6,banner2],[W1+.7,6,banner2]]){const b=new T.Mesh(boxGeo(.05,2.4,1.4),m);b.position.set(x,3.4,z);world.add(b)}
+  // vila do ataque (oeste) e acampamento da defesa (leste, dentro do castelo)
+  const hut=(x,z)=>{wallX(x-3,x+3,z-2.5,0,2.6,.25,wood,[[x-.8,x+.8]]);wallX(x-3,x+3,z+2.5,0,2.6,.25,wood,[]);wallZ(z-2.5,z+2.5,x-3,0,2.6,.25,wood,[]);wallZ(z-2.5,z+2.5,x+3,0,2.6,.25,wood,[[z-.8,z+.8]]);box(x,2.6,z,6.6,.25,5.6,roofM)};
+  hut(-34,-18);hut(-34,18);hut(-28,-26);hut(-28,26);
+  for(const [x,z] of [[-30,-6],[-30,6],[-38,0],[30,-26],[30,26],[36,-10],[36,10]])propBox(ENV+'Crate.gltf',x,0,z,1.3,1.3,1.3);
+  for(const [x,z] of [[30,0],[38,-22],[38,22],[-26,0]])box(x,0,z,1.2,1.2,3,stone2);
+  {const p_=new T.Mesh(new T.PlaneGeometry(92,3),path);p_.rotation.x=-Math.PI/2;p_.position.set(0,.03,0);world.add(p_)}
+  TSPAWNS=[[[-42,-6],[-42,0],[-42,6],[-38,-8],[-38,8],[-40,-3],[-40,3]].map(([x,z])=>({x,y:0,z})),[[15,-3],[15,3],[16,10],[12,-4],[12,4],[16,6],[8,-12]].map(([x,z])=>({x,y:0,z}))];
+  SPAWNS=[[-42,0],[-38,-8],[-38,8],[40,0],[38,-12],[38,12],[0,-26],[0,26],[-12,-9],[8,10],[-8,0],[14,-11],[-28,-12],[-28,12],[30,-18],[30,18]].map(([x,z])=>({x,y:0,z})).concat([{x:0,y:4,z:-3},{x:-10,y:5,z:-Z1-.9+.9}]);
+  if(!G.inf)for(const [x,y,z] of [[-11,0,10],[0,4,2],[14,0,-12],[-30,0,0],[30,0,0],[0,0,-26]])addPick(x,y,z,20);
+  buildNav();
+}
+
 /* ----- mapa feito no editor ----- */
 const EDN=40,EDC=1.5,EDH={1:4,2:1.2,3:1.4,4:2.4};
 const edPos=i=>({x:-30+(i%EDN+.5)*EDC,y:0,z:-30+(Math.floor(i/EDN)+.5)*EDC});
@@ -980,7 +1127,7 @@ function vehTick(dt){
 function vehNet(v){v.net=1/15;if(mode==='mp')netSend({t:'veh',i:v.i,x:+v.x.toFixed(2),y:+v.y.toFixed(2),z:+v.z.toFixed(2),yw:+v.yaw.toFixed(3),sp:+v.spd.toFixed(2),d:v.drv,p:v.pas})}
 
 /* ----- eventos dos mapas ----- */
-const MAPEV={neve:'nevasca',shopping:'apagao',predio:'apagao',lua:'meteoros',represa:'comporta',navio:'tempestade',praia:'tempestade'};
+const MAPEV={fazenda:'tempestade',metro:'apagao',castelo:'tempestade',neve:'nevasca',shopping:'apagao',predio:'apagao',lua:'meteoros',represa:'comporta',navio:'tempestade',praia:'tempestade'};
 const EVN={nevasca:['Nevasca!','A neve fecha a visão por um tempo'],apagao:['Apagão!','As luzes apagaram'],meteoros:['Chuva de meteoros!','Saia do lugar marcado de vermelho'],comporta:['A comporta abriu!','O rio subiu e fica mais lento'],tempestade:['Tempestade!','Chuva forte e relâmpagos']};
 const EV={k:'',t:0,next:70,pts:null,met:0,f0:null};
 const ENVF={id:'env',name:'Meteoro',team:-2,kind:'env',pos:new T.Vector3()};
@@ -1643,6 +1790,9 @@ const MAPOBJ={
   neve:{flags:[{x:-42,y:0,z:0},{x:42,y:0,z:0}],dom:[{x:0,y:0,z:-25,n:'A'},{x:0,y:0,z:0,n:'B'},{x:0,y:6,z:25,n:'C'}],sites:[{n:'A',x:22,y:0,z:-17,r:4.5},{n:'B',x:24,y:0,z:15,r:4.5}]},
   shopping:{flags:[{x:-40,y:0,z:0},{x:40,y:0,z:0}],dom:[{x:-30,y:0,z:0,n:'A'},{x:0,y:4.5,z:10,n:'B'},{x:30,y:0,z:0,n:'C'}],sites:[{n:'A',x:25,y:0,z:-10,r:4.5},{n:'B',x:18,y:4.5,z:10,r:4.5}]},
   lua:{flags:[{x:-40,y:0,z:0},{x:40,y:0,z:0}],dom:[{x:24,y:0,z:-20,n:'A'},{x:3,y:0,z:1.5,n:'B'},{x:23,y:.9,z:20,n:'C'}],sites:[{n:'A',x:24,y:0,z:-20,r:4.5},{n:'B',x:23,y:.9,z:20,r:4.5}]},
+  fazenda:{flags:[{x:-40,y:0,z:0},{x:40,y:0,z:0}],dom:[{x:24,y:0,z:-21,n:'A'},{x:-1,y:0,z:1,n:'B'},{x:24,y:0,z:19,n:'C'}],sites:[{n:'A',x:24,y:0,z:-21,r:4.5},{n:'B',x:24,y:0,z:19,r:4.5}]},
+  metro:{flags:[{x:-40,y:5.4,z:-20},{x:40,y:5.4,z:-20}],dom:[{x:30,y:1.2,z:-9,n:'A'},{x:0,y:5.4,z:0,n:'B'},{x:28,y:5.4,z:18,n:'C'}],sites:[{n:'A',x:30,y:1.2,z:-9,r:4},{n:'B',x:28,y:5.4,z:18,r:4}]},
+  castelo:{flags:[{x:-40,y:0,z:0},{x:14,y:0,z:0}],dom:[{x:-1.5,y:0,z:1.5,n:'A'},{x:-11,y:0,z:-2,n:'B'},{x:14,y:0,z:-11,n:'C'}],sites:[{n:'A',x:-1.5,y:0,z:1.5,r:3.5},{n:'B',x:14,y:0,z:-11,r:3.5}]},
   represa:{flags:[{x:-40,y:2,z:0},{x:40,y:2,z:0}],dom:[{x:22,y:2,z:-19,n:'A'},{x:0,y:0,z:-6,n:'B'},{x:23,y:2,z:19,n:'C'}],sites:[{n:'A',x:22,y:2,z:-19,r:4.5},{n:'B',x:23,y:2,z:19,r:4.5}]}
 };
 let CF=[],DP=[],objNetT=0,domT=0;
@@ -1716,6 +1866,7 @@ function botObj(f){
       return {x:site.x+rnd(-4,4),y:site.y,z:site.z+rnd(-4,4)}}
     if(B_.st==='plant')return {x:B_.x,y:B_.y,z:B_.z};
     if(f.bot.role==null)f.bot.role=fighters.filter(o=>o.bot&&o.team===f.team).indexOf(f)%2;
+    if(aliveCount(atkTeam())<=1||matchT<45){const t_=fighters.filter(o=>o.alive&&o.team===atkTeam())[0];if(t_&&(f.bot.role===1||matchT<30))return {x:t_.pos.x,y:t_.pos.y,z:t_.pos.z}}
     const q=SITES[f.bot.role%SITES.length];return {x:q.x+rnd(-5,5),y:q.y,z:q.z+rnd(-5,5)}}
   if(G.mode==='rei'&&isKing(f)){const sp=TSPAWNS[f.team]&&TSPAWNS[f.team][0];if(sp)return {x:sp.x+rnd(-3,3),y:sp.y,z:sp.z+rnd(-3,3)}}
   return null;
@@ -2745,7 +2896,7 @@ function mmStatic(){
   const k=mapName+'|'+boxes.length;if(MM.key===k&&MM.cv)return;if(MM.key.split('|')[0]===mapName&&MM.cv&&time-MM.bt<3)return;
   MM.key=k;MM.bt=time;const sc=MM.sc,Wd=Math.ceil(BOUNDS.x*2*sc),Hd=Math.ceil(BOUNDS.z*2*sc);
   const cv=MM.cv||document.createElement('canvas');cv.width=Wd;cv.height=Hd;MM.cv=cv;const c=cv.getContext('2d');
-  c.clearRect(0,0,Wd,Hd);c.fillStyle={custom:'rgba(122,143,106,.3)',praia:'rgba(232,214,160,.35)',neve:'rgba(235,242,248,.3)',navio:'rgba(110,140,160,.3)',lua:'rgba(160,160,170,.3)',represa:'rgba(120,170,100,.3)'}[mapName]||'rgba(170,180,190,.28)';c.fillRect(0,0,Wd,Hd);
+  c.clearRect(0,0,Wd,Hd);c.fillStyle={fazenda:'rgba(127,174,78,.3)',metro:'rgba(120,125,130,.3)',castelo:'rgba(111,154,78,.3)',custom:'rgba(122,143,106,.3)',praia:'rgba(232,214,160,.35)',neve:'rgba(235,242,248,.3)',navio:'rgba(110,140,160,.3)',lua:'rgba(160,160,170,.3)',represa:'rgba(120,170,100,.3)'}[mapName]||'rgba(170,180,190,.28)';c.fillRect(0,0,Wd,Hd);
   const list=boxes.filter(b=>!(b.maxY-b.minY<.5&&b.minY>.3)&&b.maxY>.25).sort((a,b)=>a.maxY-b.maxY);
   for(const b of list){const tall=b.maxY-b.minY>1.6;c.fillStyle=tall?'rgba(225,240,245,.92)':'rgba(140,160,168,.85)';
     c.fillRect((b.minX+BOUNDS.x)*sc,(b.minZ+BOUNDS.z)*sc,Math.max(1,(b.maxX-b.minX)*sc),Math.max(1,(b.maxZ-b.minZ)*sc))}
@@ -2819,7 +2970,7 @@ function startMatch(m,cfg){
   if(roundMode()){G.time=0;G.limit=0}ZR.n=1;ZR.phase='play';ZR.t=0;ZR.kd=null;ZR.zero=false;ZR.kings=null;
   if(G.mode==='ctf')G.limit=3;if(G.mode==='dom')G.limit=150;
   me.name=S.name;if(m==='local')me.id='me';
-  if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,represa:buildDam}[G.map]||buildBeach)();
+  if(G.mode==='coop')buildArena();else if(G.map==='custom')buildCustom(G.cm||S.custom);else ({predio:buildTower,navio:buildShip,neve:buildSnow,shopping:buildMall,lua:buildMoon,represa:buildDam,fazenda:buildFarm,metro:buildMetro,castelo:buildCastle}[G.map]||buildBeach)();
   autoHealth(BIGMAP[G.map]?9:G.map==='praia'?4:5);
   ZR.atk=0;ZR.bsite='A';
   objSetup();
