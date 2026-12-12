@@ -67,6 +67,7 @@
     <button class="mode" id="mBots"><b>Jogar contra bots</b><span>Mata-mata em equipe ou todos contra todos.</span></button>
     <button class="mode" id="mMP"><b>Multiplayer</b><span>Crie uma sala ou entre com o código de um amigo.</span></button>
     <button class="mode" id="mTrain"><b>Treinamento</b><span>Ondas de zumbis e feras.</span></button>
+    <button class="mode" id="mEditor"><b>Editor de mapas</b><span>Desenhe seu próprio mapa e jogue nele.</span></button>
   </div>
   <div class="keys" id="keyhelp">
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
@@ -81,7 +82,7 @@
 <div class="ov" id="setup"><div class="card wide">
   <h2 id="setupTitle">Partida contra bots</h2>
   <div class="opt"><span>Modo</span><div class="seg" id="oMode"><button data-v="tdm">Mata-mata em equipe</button><button data-v="dm">Todos contra todos</button><button data-v="bomba">Plante a bomba</button><button data-v="zombi">Zumbis 3×3</button><button data-v="ctf">Capturar a bandeira</button><button data-v="dom">Domínio</button><button data-v="rei">Caça ao rei</button><button data-v="infec">Infecção</button><button data-v="coop">Sobrevivência</button></div><p id="modeDesc" class="mdesc"></p></div>
-  <div class="opt"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button></div></div>
+  <div class="opt"><span>Mapa</span><div class="seg" id="oMap"><button data-v="praia">Praia</button><button data-v="predio">Prédio</button><button data-v="navio">Navio</button><button data-v="neve">Neve</button><button data-v="shopping">Shopping</button><button data-v="lua">Base Lunar</button><button data-v="represa">Represa</button><button data-v="custom">Meu mapa</button></div></div>
   <div class="opt"><span>Dificuldade dos bots</span><div class="seg" id="oDiff"><button data-v="facil">Fácil</button><button data-v="medio">Médio</button><button data-v="dificil">Difícil</button></div></div>
   <div class="grid2">
     <label class="opt"><span id="oSizeL">Jogadores por time</span><select id="oSize"></select></label>
@@ -173,6 +174,19 @@
     </div>
   </div>
   <div class="acts"><button class="btn" id="xBack">Pronto</button><button class="btn g" id="xReset">Restaurar</button></div>
+</div></div>
+
+<!-- editor de mapas -->
+<div class="ov" id="mapEd"><div class="edwrap">
+  <div class="edgrid"><canvas id="edCanvas"></canvas></div>
+  <div class="edside">
+    <h2>Editor de mapas</h2>
+    <label class="field small">Nome <input id="edName" maxlength="20" autocomplete="off"></label>
+    <p class="whint">Escolha uma peça e toque ou arraste na grade. A linha do meio ajuda a deixar os dois lados iguais.</p>
+    <div class="edtools" id="edTools"></div>
+    <p id="edInfo" class="status"></p>
+    <div class="acts"><button class="btn" id="edPlay">Testar contra bots</button><button class="btn g" id="edSave">Salvar</button><button class="btn g" id="edExample">Exemplo</button><button class="btn g" id="edClear">Limpar</button><button class="btn g" id="edBack">Voltar</button></div>
+  </div>
 </div></div>
 
 <!-- fim de partida -->
