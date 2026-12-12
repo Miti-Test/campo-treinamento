@@ -19,7 +19,7 @@ const MODEN={bomba:'Plante a bomba',tdm:'Mata-mata em equipe',dm:'Todos contra t
 const MODED={bomba:'Ataque leva a bomba até o local A ou B. Defesa impede ou desarma. Sem renascer na rodada. Compra de armas a cada rodada. 5 rodadas vencem.',tdm:'Dois times. Cada abate vale um ponto. Tem loja de armas.',dm:'Cada um por si. Tem loja de armas.',zombi:'Humanos contra zumbis em rodadas. Vence quem ganhar 3.',ctf:'Roube a bandeira do outro time e leve para a sua base. 3 capturas vencem.',dom:'Domine os pontos A, B e C. Cada ponto dá 1 ponto por segundo. 150 vencem.',rei:'Cada time tem um rei com mais vida. Derrube o rei inimigo para vencer a rodada.',infec:'Todos começam humanos. Um vira zumbi e quem ele pegar também vira.',coop:'Você e seus amigos contra ondas de zumbis e feras.'};
 const MODES=['tdm','dm','bomba','zombi','ctf','dom','rei','infec','coop'];
 const MAPS=['praia','predio','navio','neve','shopping','lua','represa'],BIGMAP={navio:1,neve:1,shopping:1,lua:1,represa:1};
-const DEF_CFG={side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
+const DEF_CFG={diff:'medio',side:0,mode:'tdm',map:'praia',limit:30,time:600,size:3,bots:5,fill:1,inf:true,gren:true,fly:true};
 const copy=o=>JSON.parse(JSON.stringify(o));
 let S={main:'rifle',sec:'pistol',ztype:'normal',mmRot:false,autoFull:true,sens:1,size:1,alpha:.8,invert:false,quality:'alta',sound:true,prim:'rifle',mel:'sword',thr:'gren',name:'',char:'ninja',layout:copy(DEF_LAYOUT),hud:{},cfg:copy(DEF_CFG)};
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S=Object.assign(S,o);S.layout=Object.assign(copy(DEF_LAYOUT),o.layout||{});S.cfg=Object.assign(copy(DEF_CFG),o.cfg||{});S.hud=o.hud||{}}}catch(e){}
@@ -1219,7 +1219,7 @@ const camDir=new T.Vector3(),camPos=new T.Vector3(),pivot=new T.Vector3(),tipW=n
 function fighterAim(f,out){const sy=Math.sin(f.yaw),cy=Math.cos(f.yaw),cp=Math.cos(f.pitch);return out.set(-sy*cp,Math.sin(f.pitch),-cy*cp)}
 function spreadMul(f){let m=.45+1.75*Math.min(1,f.moveAmt||0);if(f.flying)m=2.6;else if(!f.ground)m=3;m*=STANCE_SPR[f.stance||0];if(f.zoom&&WEAP[f.prim].ads)m*=.5;return m}
 function shoot(f,origin,dir,minT){
-  const W_=WEAP[f.prim];f.mag--;f.fireCd=W_.rate;f.protect=0;
+  const W_=WEAP[f.prim];f.mag--;f.fireCd=W_.rate;f.protect=0;hearShot(f);
   const loud=f.kind==='local'?1:clamp(1-f.pos.distanceTo(me.pos)/45,0,.6);if(loud>0)sfx[W_.snd](loud);
   ensureGun(f.model,f.prim);f.model.g.updateMatrixWorld(true);f.model.tips[f.prim].getWorldPosition(tipW);
   if(W_.proj){
@@ -1291,7 +1291,7 @@ function applyDamage(v,dmg,by,head,w){
   if(w==='rock'&&!v.zombie){v.stun=2.5;v.zoom=false}
   if(w==='acid'&&!v.zombie){v.infect=Math.max(v.infect||0,6);v.bleed=Math.max(v.bleed||0,1.5);v.bleedBy=by}
   if(v===me){hurtFx=1;sfx.hurt();shake=Math.max(shake,.18)}
-  if(v.bot&&by&&by!==v)v.bot.target=by;
+  if(v.bot&&by&&by!==v){v.bot.target=by;if(by.pos)v.bot.seen={x:by.pos.x,y:by.pos.y,z:by.pos.z,t:time}}
   if(v.hp<=0)killFighter(v,by,head,w);
 }
 function killFighter(v,by,head,w){
@@ -1737,6 +1737,32 @@ let mode=null,paused=false,time=0,matchT=0,matchOver=false,shake=0,hurtFx=0,hitT
 const press={fire:false,fly:false,gren:false,act:false},stick={x:0,y:0},keys=new Set();
 
 /* =================== bots =================== */
+const BOTD={facil:{err:[.07,.095],react:[.6,1.05],head:.05,turn:4,slow:3,smart:0,nade:0},
+  medio:{err:[.03,.055],react:[.35,.7],head:.15,turn:6,slow:2.2,smart:1,nade:.25},
+  dificil:{err:[.012,.025],react:[.16,.32],head:.32,turn:9,slow:1.35,smart:2,nade:.6}};
+const BD=()=>BOTD[G.diff]||BOTD.medio;
+// os bots ouvem tiros de inimigos por perto
+function hearShot(f){if(!f.pos)return;for(const o of fighters){if(!o.bot||!o.alive||!enemyOf(o,f))continue;if(o.pos.distanceTo(f.pos)<34){o.bot.seen={x:f.pos.x,y:f.pos.y,z:f.pos.z,t:time};if(!o.bot.vis)o.bot.target=f}}}
+// mira de granada: testa ângulos e escolhe o que cai mais perto do alvo
+function botNadeDir(f,tp){
+  const p0=new T.Vector3(f.pos.x,f.pos.y+f.eye-.2,f.pos.z),yaw=Math.atan2(tp.x-p0.x,tp.z-p0.z);let best=null,bd=1e9;
+  for(let a=-.25;a<=1.05;a+=.1){const d=new T.Vector3(Math.sin(yaw)*Math.cos(a),Math.sin(a),Math.cos(yaw)*Math.cos(a)),p=p0.clone(),v=grenadeVel(d);
+    for(let k=0;k<45;k++)stepGrenade(p,v,1/30);const e=Math.hypot(p.x-tp.x,p.z-tp.z)+Math.abs(p.y-tp.y)*.5;if(e<bd){bd=e;best=d}}
+  return bd<4.5?best:null;
+}
+function botThrow(f,k,tp){if(!f.nades||!(f.nades[k]>0)||!G.gren)return false;const d=botNadeDir(f,tp);if(!d)return false;const keep=f.thr;f.thr=k;throwGrenade(f,d);if(f.nades[keep]>0)f.thr=keep;f.bot.nadeCd=rnd(7,12);return true}
+// esconderijo: um ponto perto que o alvo não enxerga
+function botCover(f,t){
+  if(!NAV)return null;const eye=new T.Vector3(t.pos.x,t.pos.y+1.5,t.pos.z);let best=null,bd=1e9;
+  for(let i=0;i<22;i++){const a=rnd(0,6.28),r=rnd(3,13),n=nearestNode({x:f.pos.x+Math.cos(a)*r,y:f.pos.y,z:f.pos.z+Math.sin(a)*r});if(!n)continue;
+    if(los(_e2.set(n.x,n.y+1.3,n.z),eye))continue;const d=Math.hypot(n.x-f.pos.x,n.z-f.pos.z)-Math.hypot(n.x-t.pos.x,n.z-t.pos.z)*.3;if(d<bd){bd=d;best=n}}
+  return best;
+}
+function botLeader(f){
+  if(!teamMode()||f.team<0||f.zombie)return null;
+  if(me.alive&&me.team===f.team&&me.joined)return me;
+  return fighters.find(o=>o!==f&&o.alive&&o.team===f.team&&o.kind!=='remote')||null;
+}
 let botSeq=0;
 function addBot(team){
   const i=botSeq++,f=makeFighter('bot','bot'+i+'-'+Math.floor(rnd(100,999)),'Bot '+BOTNAMES[i%BOTNAMES.length],pick(CHAR_IDS));
@@ -1766,8 +1792,8 @@ function botTick(f,dt){
     B.think=.25;
     _e1.set(f.pos.x,f.pos.y+1.5,f.pos.z);let best=null,bd=1e9,vis=false;
     for(const o of fighters){if(!enemyOf(f,o)||!o.alive)continue;const d=o.pos.distanceTo(f.pos);_e2.set(o.pos.x,o.pos.y+1.4,o.pos.z);const v=d<60&&f.blind<=0&&seeLos(_e1,_e2);const sc=d-(v?40:0)-(o===B.target?6:0)+(o.protect>0?30:0)-(isKing(o)||carrierOf(o)?15:0);if(sc<bd){bd=sc;best=o;vis=v}}
-    if(vis&&(!B.vis||best!==B.target)){B.react=rnd(.35,.7);B.aimHead=Math.random()<(f.prim==='sniper'?.35:.15)}
-    B.target=best;B.vis=vis;
+    if(vis&&(!B.vis||best!==B.target)){B.react=rnd(...BD().react);B.aimHead=Math.random()<(f.prim==='sniper'?Math.min(.7,BD().head*2.3):BD().head)}
+    B.target=best;B.vis=vis;if(vis&&best)B.seen={x:best.pos.x,y:best.pos.y,z:best.pos.z,t:time};
   }
   const carry=!!(CF.length&&carrierOf(f));if(carry!==!!B.wasCarry){B.wasCarry=carry;B.objT=0;B.path=null;B.replan=0}
   B.objT=(B.objT||0)-dt;if(B.objT<=0){B.objT=3;B.obj=botObj(f)}
@@ -1776,7 +1802,7 @@ function botTick(f,dt){
     const tx=t.pos.x-f.pos.x,tz=t.pos.z-f.pos.z,d=Math.hypot(tx,tz)||.01;
     const aimY=t.pos.y+(B.aimHead?1.55:1.0),eyeY=f.pos.y+1.5;
     const wantYaw=Math.atan2(-tx,-tz),wantPitch=Math.atan2(aimY-eyeY,d);
-    let dy=wantYaw-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=clamp(dy,-6*dt,6*dt);f.pitch+=clamp(wantPitch-f.pitch,-4*dt,4*dt);
+    let dy=wantYaw-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const tr=BD().turn;f.yaw+=clamp(dy,-tr*dt,tr*dt);f.pitch+=clamp(wantPitch-f.pitch,-tr*.7*dt,tr*.7*dt);
     B.strafeT-=dt;if(B.strafeT<=0){B.strafe=Math.random()<.5?-1:1;B.strafeT=rnd(.8,2)}
     const WB=WEAP[f.prim],pref=f.zombie?0:WB.pellets>1?5:WB.scope?22:WB.proj?14:12;
     const fx=tx/d,fz=tz/d,rx=-fz,rz=fx;let fw=d>pref+3?1:d<pref-3?-.6:0;
@@ -1790,12 +1816,32 @@ function botTick(f,dt){
     else if(B.react<=0&&Math.abs(dy)<.12&&d<WEAP[f.prim].range*.7&&t.protect<=0)fire=true;
     if(!f.zombie&&f.cur==='prim'&&f.mag===0&&f.reload<=0){f.res=Math.max(f.res,WEAP[f.prim].mag);startReload(f)}
     const push=!f.zombie&&B.obj&&(carry||(G.mode==='ctf'&&B.role===1)||(G.mode==='dom'&&Math.hypot(B.obj.x-f.pos.x,B.obj.z-f.pos.z)>3.5)||(bombMode()&&((BOMB.st==='carry'&&BOMB.by===f.id)||(f.team!==atkTeam()&&BOMB.st==='plant'))));
-    if(push&&(d>6||carry)&&NAV){B.replan-=dt;if(B.replan<=0||!B.path){B.replan=1.5;B.path=astar(nearestNode(f.pos),nearestNode(B.obj))||[];B.pi=1}const m=pathStep(f,B,dt,false);vx=m.vx;vz=m.vz}
+    // pouca vida: procura um lugar que o inimigo não vê (bots médio e difícil)
+    const sm=BD().smart,critical=push&&(carry||(bombMode()&&BOMB.by===f.id));
+    if(sm&&!f.zombie&&!critical&&f.hp<35&&f.lastHurt<2&&B.retreatT<=0&&!isKing(t)){B.cover=botCover(f,t);if(B.cover){B.retreatT=sm>1?5:3.5;B.path=astar(nearestNode(f.pos),B.cover)||[];B.pi=1}}
+    if(B.retreatT>0){B.retreatT-=dt;if(f.hp>65||!B.path||B.pi>=B.path.length)B.retreatT=0;const m=pathStep(f,B,dt,false);vx=m.vx*1.1;vz=m.vz*1.1}
+    else if(push&&(d>6||carry)&&NAV){B.replan-=dt;if(B.replan<=0||!B.path){B.replan=1.5;B.path=astar(nearestNode(f.pos),nearestNode(B.obj))||[];B.pi=1}const m=pathStep(f,B,dt,false);vx=m.vx;vz=m.vz}
     else{B.path=null;B.replan=0}
+    // fumaça para plantar com mais segurança
+    if(bombMode()&&bombAction(f)==='Plantar'&&B.nadeCd<=0&&sm&&d>8)botThrow(f,'smoke',{x:(f.pos.x+t.pos.x)/2,y:t.pos.y,z:(f.pos.z+t.pos.z)/2});
   }else{
-    B.replan-=dt;
-    if(B.replan<=0&&NAV){const ob=B.obj;B.replan=ob?2.5:1.5;const goal=ob?nearestNode(ob):t?nearestNode(t.pos):pick(NAV.mainNodes);B.path=astar(nearestNode(f.pos),goal)||[];B.pi=1}
+    B.replan-=dt;const sm=BD().smart;
+    // granada em quem se escondeu
+    const sn=B.seen&&time-B.seen.t<4?B.seen:null;
+    if(sm&&sn&&!f.zombie&&B.nadeCd<=0&&Math.random()<dt*BD().nade*2){const dd=Math.hypot(sn.x-f.pos.x,sn.z-f.pos.z);if(dd>7&&dd<24)botThrow(f,f.nades&&f.nades.gren>0?'gren':'sticky',sn)}
+    if(B.replan<=0&&NAV){const ob=B.obj;B.replan=ob?2.5:1.5;let goal=null;
+      // procura caixa de vida quando está machucado
+      if(sm&&f.hp<55&&!f.zombie&&!(bombMode()&&BOMB.by===f.id)){let bk=null,bdk=30;for(const k of PICKS)if(k.active&&k.kind==='hp'){const dk=Math.hypot(k.x-f.pos.x,k.z-f.pos.z);if(dk<bdk){bdk=dk;bk=k}}if(bk)goal=nearestNode(bk)}
+      if(!goal&&ob)goal=nearestNode(ob);
+      if(!goal&&f.zombie&&t)goal=nearestNode(t.pos);
+      if(!goal&&B.seen&&time-B.seen.t<(sm?9:5))goal=nearestNode(B.seen);
+      if(!goal&&!sm&&t)goal=nearestNode(t.pos);
+      if(!goal&&sm&&B.follow){const L=botLeader(f);if(L&&L.pos.distanceTo(f.pos)>6)goal=nearestNode({x:L.pos.x+rnd(-4,4),y:L.pos.y,z:L.pos.z+rnd(-4,4)})}
+      if(!goal)goal=pick(NAV.mainNodes);
+      B.path=astar(nearestNode(f.pos),goal)||[];B.pi=1}
     const m=pathStep(f,B,dt,true);vx=m.vx;vz=m.vz;
+    // recarrega quando está seguro
+    if(!f.zombie&&f.cur==='prim'&&f.reload<=0&&f.mag<WEAP[f.prim].mag*.4){f.res=Math.max(f.res,WEAP[f.prim].mag);startReload(f)}
   }
   B.hold=false;
   if(bombMode()&&f.alive){const ba=bombAction(f),far=!B.vis||!t||t.pos.distanceTo(f.pos)>14;
@@ -1811,7 +1857,8 @@ function botTick(f,dt){
   if(fire&&f.cur==='prim'&&WEAP[f.prim].scope)f.zoom=true;
   if(B.vis&&t&&t.alive&&!f.zombie){if(B.stanceT===undefined||B.stanceT<=0){B.stanceT=rnd(2,4);f.stance=f.shield?(Math.random()<.75?1:0):WEAP[f.prim].scope&&Math.random()<.5?2:Math.random()<.35?1:0}B.stanceT-=dt}else{f.stance=0;B.stanceT=0}
   weaponTick(f,dt,fire,_e1.clone(),fighterAim(f,_bd).clone(),.5);
-  if(!f.zombie&&f.fireCd>=WEAP[f.prim].rate-dt*1.01&&!B.slow){f.fireCd*=2.2;B.slow=true}else if(f.fireCd<=0)B.slow=false;
+  if(!f.zombie&&f.fireCd>=WEAP[f.prim].rate-dt*1.01&&!B.slow){f.fireCd*=BD().slow;B.slow=true}else if(f.fireCd<=0)B.slow=false;
+  if(B.nadeCd>0)B.nadeCd-=dt;
 }
 
 /* =================== atualização =================== */
@@ -1984,7 +2031,7 @@ async function shareInvite(){
   try{await navigator.clipboard.writeText(text+' '+url);sub('Link copiado! Cole no WhatsApp para seus amigos.',2.5);$('lobNote').textContent='Link copiado! Cole no WhatsApp.'}catch(e){prompt('Copie o link da sala:',url)}
 }
 // ---- caiu a conexão: reconectar ou virar o anfitrião ----
-function botBrain(){return {path:null,pi:0,replan:0,target:null,think:0,vis:false,strafe:1,strafeT:0,react:0,err:rnd(.03,.055),stuckT:0,last:new T.Vector3(),respawn:rnd(.5,2.5),aimHead:false,slow:false}}
+function botBrain(){return {seen:null,cover:null,retreatT:0,nadeCd:rnd(3,8),follow:Math.random()<.65,path:null,pi:0,replan:0,target:null,think:0,vis:false,strafe:1,strafeT:0,react:0,err:rnd(...BD().err),stuckT:0,last:new T.Vector3(),respawn:rnd(.5,2.5),aimHead:false,slow:false}}
 function bindHost(c,peer){
   NET.hostConn=c;NET.lastHost=time;
   c.on('data',d=>onNet(d));
@@ -2056,7 +2103,7 @@ const arr3=a=>Array.isArray(a)&&a.length===3?new T.Vector3(num(a[0],-500,500),nu
 function remoteOf(id){return fighters.find(f=>f.kind==='remote'&&f.id===id)}
 function fighterById(id){return fighters.find(f=>f.id===id)}
 function dropRemote(id){const f=remoteOf(id);if(f){feed(f.name,'saiu da sala',false,true);removeFighter(f)}}
-function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;return o}
+function cleanCfg(c){const o=copy(DEF_CFG);if(!c||typeof c!=='object')return o;o.mode=MODES.includes(c.mode)?c.mode:'tdm';o.side=c.side==1?1:0;o.map=MAPS.includes(c.map)?c.map:'praia';o.limit=num(c.limit,0,999)|0;o.time=num(c.time,0,3600)|0;o.size=num(c.size,1,6)|0||3;o.bots=num(c.bots,0,9)|0;o.fill=c.fill?1:0;o.inf=!!c.inf;o.gren=!!c.gren;o.fly=!!c.fly;o.diff=['facil','medio','dificil'].includes(c.diff)?c.diff:'medio';return o}
 function stateOf(f){return {t:'st',id:f.id,n:f.name,ch:f.char,tm:f.team,x:+f.pos.x.toFixed(2),y:+f.pos.y.toFixed(2),z:+f.pos.z.toFixed(2),yw:+f.yaw.toFixed(3),pt:+f.pitch.toFixed(3),
   w:f.prim,cu:f.cur,hp:Math.round(f.hp),al:f.alive?1:0,fl:f.flying?1:0,sw:f.swing>0?1:0,k:f.kills,dd:f.deaths,pr:f.protect>0?1:0,b:f.kind==='bot'?1:0,sn:f.stance,rl:f.reload>0?1:0,ml:f.mel,zt:f.zt||'',sh:f.shield?1:0,pg:f===me?Math.round(me.ping||0):0}}
 function onNet(d,from){
@@ -2642,6 +2689,7 @@ function syncSetup(){
   const c=S.cfg;
   for(const b of $('oMode').children)b.classList.toggle('sel',b.dataset.v===c.mode);
   for(const b of $('oMap').children)b.classList.toggle('sel',b.dataset.v===c.map);
+  for(const b of $('oDiff').children)b.classList.toggle('sel',b.dataset.v===(c.diff||'medio'));
   const s=$('oSize');s.textContent='';
   const z=c.mode==='zombi',bm=c.mode==='bomba',kl=c.mode==='tdm'||c.mode==='dm',tm=kl||c.mode==='ctf'||c.mode==='dom';$('oSideW').style.display=z||bm?'':'none';
   {const bs=$('oSide').children;bs[0].lastChild.textContent=bm?'Ataque':'Humanos';bs[1].lastChild.textContent=bm?'Defesa':'Zumbis';bs[1].querySelector('img').src=bm?'img/char_agente.png':'img/char_zumbi.png'}$('oLimitW').style.display=kl?'':'none';if($('oTimeW'))$('oTimeW').style.display=tm?'':'none';
@@ -2653,7 +2701,7 @@ function syncSetup(){
   $('oLimit').value=String(c.limit);$('oTime').value=String(c.time);$('oFill').value=c.fill?'1':'0';
   $('oInf').checked=c.inf;$('oGren').checked=c.gren;$('oFly').checked=c.fly;
 }
-for(const [id,k] of [['oMode','mode'],['oMap','map']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cfg[k]=b.dataset.v;save();syncSetup()});
+for(const [id,k] of [['oMode','mode'],['oMap','map'],['oDiff','diff']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cfg[k]=b.dataset.v;save();syncSetup()});
 $('oSide').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cfg.side=+b.dataset.v;save();syncSetup()});
 $('oSize').addEventListener('change',e=>{if(S.cfg.mode!=='dm')S.cfg.size=+e.target.value;else S.cfg.bots=+e.target.value;save()});
 $('oLimit').addEventListener('change',e=>{S.cfg.limit=+e.target.value;save()});
@@ -2817,5 +2865,5 @@ function loop(now){
 }
 resize();buildArena();me.main=S.main;me.sec=S.sec;equip(me);syncCfg();show('menu');requestAnimationFrame(loop);
 {const sala=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z]/g,'');if(sala.length===4){show('mp');$('mpCode').value=sala;mpStatus('Convite para a sala '+sala+'. Escolha seu nome no menu se quiser e toque em Entrar.');}}
-window.__game={BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
+window.__game={get grenades(){return grenades},BOMB,get SITES(){return SITES},get prepT(){return prepT},get mode(){return mode},me,fighters,get nav(){return NAV},SPAWNS:()=>SPAWNS,boxes:()=>boxes,groundAt,startMatch,WEAP,NET,get TS(){return TS},CHARS,get G(){return G},enemies,W,get INTER(){return INTER},useInter,nearInter,nearestNode,astar,applyDamage,get projs(){return projs},get CF(){return CF},get DP(){return DP},ZR,botObj,kit:{makeModel,setHeroWeapon,loadProp,ensureChar,CHARS,CHAR_IDS,WEAP,MELEE,THROW,GUNS}};
 }
