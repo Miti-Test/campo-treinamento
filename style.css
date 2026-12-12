@@ -260,3 +260,6 @@ body.bombplant #objHud{background:rgba(120,10,10,.6);border:1px solid #ff6a5a}
 #ping{display:none;font-size:12px;font-weight:700}body.mpmode #ping{display:inline}
 #ping.ok{color:#7dff8a}#ping.mid{color:#ffd23a}#ping.bad{color:#ff6a5a}
 #board .pg{margin-left:6px;font-size:10px;color:#9bb;font-weight:400}
+
+/* v15: câmera */
+#camBtn{pointer-events:auto}#camBtn svg{width:24px;height:24px}

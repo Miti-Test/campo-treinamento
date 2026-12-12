@@ -20,6 +20,7 @@
 <div id="hud">
   <div id="tl" class="hm" data-hid="tl">
     <button class="hb" id="gear" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="3.2" stroke-dasharray="3 3.28"/><circle cx="12" cy="12" r="5.5" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    <button class="hb" id="camBtn" aria-label="Trocar câmera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
     <button class="hb" id="chatBtn" aria-label="Bate-papo rápido"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></button><div class="bars"><div class="bar"><i id="hpf"></i><span id="hpt">100</span></div><div class="bar fuel"><i id="fuf"></i></div></div>
   </div>
   <div id="feed" class="hm" data-hid="feed"></div>
@@ -67,7 +68,7 @@
     <div><kbd>WASD</kbd> andar · <kbd>mouse</kbd> mirar</div><div><kbd>clique</kbd> atirar · <kbd>botão direito</kbd> mira</div>
     <div><kbd>Espaço</kbd> pular (2x e segure: voar)</div><div><kbd>R</kbd> recarregar · <kbd>Q</kbd> trocar arma · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> principal, pistola, faca</div>
     <div><kbd>G</kbd> granada · <kbd>B</kbd> ou <kbd>4</kbd> trocar granada</div><div><kbd>E</kbd> ação (portas secretas, alçapões)</div>
-    <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
+    <div><kbd>C</kbd> agachar · <kbd>X</kbd> deitar · <kbd>P</kbd> primeira pessoa</div><div><kbd>M</kbd> mapa inteiro (no celular: segure o mapa) · <kbd>V</kbd> dash do zumbi · <kbd>Esc</kbd> configurações</div>
   </div>
   <div class="acts"><button class="btn g" id="mCfg">Configurações</button></div>
 </div></div>
@@ -129,8 +130,12 @@
   <label class="chk"><input type="checkbox" id="sInv"> Inverter eixo vertical da câmera</label>
   <label class="chk"><input type="checkbox" id="sSnd"> Som ligado</label>
   <label class="chk"><input type="checkbox" id="sFull"> Entrar em tela cheia sozinho</label>
+  <label class="chk"><input type="checkbox" id="sMusic"> Música no menu</label>
+  <label class="chk"><input type="checkbox" id="sVoice"> Narrador (fala os eventos)</label>
+  <label class="chk"><input type="checkbox" id="sFpv"> Câmera em primeira pessoa (botão do olho no jogo)</label>
+  <label class="chk"><input type="checkbox" id="sAssist"> Mira assistida leve</label>
   <label class="chk">Minimapa <select id="sMap"><option value="norte">Norte fixo</option><option value="girar">Gira com o boneco</option></select></label>
-  <label class="chk">Qualidade gráfica <select id="sQ"><option value="alta">Alta</option><option value="baixa">Baixa (mais leve)</option></select></label>
+  <label class="chk">Qualidade gráfica <select id="sQ"><option value="alta">Alta</option><option value="baixa">Baixa (mais leve)</option><option value="eco">Econômico (celular fraco)</option></select></label>
   <div class="acts">
     <button class="btn" id="cfgBack">Voltar</button>
     <button class="btn g" id="cfgCross">Mira</button>
